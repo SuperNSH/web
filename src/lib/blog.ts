@@ -83,9 +83,9 @@ export const blogPosts: readonly BlogPostEntry[] = [
   },
   {
     slug: "one-widget-tree-native-renderers",
-    title: "One widget tree, a native renderer on each platform",
+    title: "One widget tree, native renderers on Apple, Android and Linux",
     summary:
-      "How nsh-widgets draws one tree with WidgetKit, Android RemoteViews, KDE Plasma, GNOME Shell and other Linux desktops.",
+      "How nsh-widgets draws one tree with WidgetKit, Android RemoteViews, KDE Plasma, GNOME Shell and GTK.",
     date: "2026-12-01",
     readingTime: "1 min read",
     topic: "Releases",
@@ -98,7 +98,7 @@ export const blogPosts: readonly BlogPostEntry[] = [
         heading: "Why a widget tree",
         paragraphs: [
           "Home-screen widgets do not run your full app, and each OS limits what they can draw. With nsh-widgets the app describes a widget once, as a tree of primitives, and feeds it data.",
-          "SwiftUI draws it in WidgetKit on iOS and macOS, RemoteViews on Android, QML on KDE Plasma and St on GNOME Shell and Cinnamon. Other Linux desktops get a GTK window, and nsh-widgets show prints it as text for terminals and Waybar.",
+          "SwiftUI draws it in WidgetKit on iOS and macOS, RemoteViews on Android, QML on KDE Plasma and St on GNOME Shell and Cinnamon. X11 desktops and layer-shell Wayland compositors get a GTK window. Windows and other Wayland compositors have no widget host, but nsh-widgets show prints the widget as text for terminals and Waybar.",
         ],
         code: {
           lang: "bash",
