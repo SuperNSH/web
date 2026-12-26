@@ -11,7 +11,9 @@ const installs = [
   { label: "TSX", command: install.tsx },
   { label: "Rust", command: install.rust },
   { label: "CLI", command: install.cli },
-].filter((entry): entry is { label: string; command: string } => Boolean(entry.command));
+]
+  .filter((entry): entry is { label: string; command: string } => Boolean(entry.command))
+  .map((entry) => ({ label: entry.label, commands: entry.command.split(/\s*&&\s*/) }));
 ---
 
 {
@@ -20,14 +22,16 @@ const installs = [
       {(installs.length > 1 || entry.label === "CLI") && (
         <span class="hero-copy-shadow text-xs font-medium text-foreground/85">{entry.label}</span>
       )}
-      <CopyRow
-        value={entry.command}
-        kind="command"
-        size="control"
-        width="wide"
-        copy="icon"
-        class="max-w-[30rem] frost border-foreground/20 text-start [--frost-fill:76%]"
-      />
+      {entry.commands.map((command) => (
+        <CopyRow
+          value={command}
+          kind="command"
+          size="control"
+          width="wide"
+          copy="icon"
+          class="max-w-[30rem] frost border-foreground/20 text-start [--frost-fill:76%] [&>[dir=ltr]]:wrap-anywhere [&>[dir=ltr]]:whitespace-normal"
+        />
+      ))}
     </div>
   ))
 }
