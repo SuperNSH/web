@@ -1,5 +1,5 @@
 ---
-import { ArrowUpRight, PanelLeft } from "@lucide/astro";
+import { PanelLeft } from "@lucide/astro";
 import { siGithub } from "simple-icons";
 import Container from "#brand/blocks/site/container.astro";
 import BrandIcon from "#brand/components/brand-icon.astro";
@@ -10,59 +10,72 @@ import { libraryRepoUrl, type LibraryRegistryEntry } from "#src/lib/library-regi
 
 interface Props {
   lib: LibraryRegistryEntry;
-  version?: string;
+  version: string;
   docs: readonly LibraryDocEntry[];
-  activeTab: "home" | "get-started" | "guides" | "examples" | "api";
-  showDrawerTrigger?: boolean;
+  activeTab: "home" | LibraryDocEntry["data"]["tab"];
 }
 
-const { lib, version = lib.version, docs, activeTab, showDrawerTrigger = false } = Astro.props;
+const { lib, version, docs, activeTab } = Astro.props;
 const items = buildLibrarySubNav(lib, docs);
-const repoUrl = libraryRepoUrl(lib);
 ---
 
-<nav aria-label={`${lib.name} navigation`} class="sticky top-(--nav-h,3.5rem) z-30 border-y border-border bg-background/85 backdrop-blur-md">
-  <Container size="wide">
-    <div class="flex items-center justify-between gap-4">
-      <div class="flex min-w-0 flex-1 items-center gap-3">
-        {
-          showDrawerTrigger && (
-            <button
-              type="button"
-              data-docs-drawer-open
-              aria-label="Open docs navigation"
-              class="inline-flex shrink-0 items-center gap-1 rounded-control border border-border px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted lg:hidden"
-            >
-              <PanelLeft class="size-4" aria-hidden="true" />
-              <span>Menu</span>
-            </button>
-          )
-        }
-        <div class="hidden shrink-0 items-center gap-2 border-e border-border pe-4 sm:flex">
-          <span class="font-heading text-sm font-semibold text-foreground">{lib.name}</span>
-          <Tag tone={lib.tone} variant="outline">v{version}</Tag>
-        </div>
-        <div class="min-w-0 flex-1 overflow-x-auto">
-          <TabStrip
-            variant="line"
-            driver="route"
-            label={`${lib.name} sections`}
-            value={activeTab}
-            items={items}
-          />
-        </div>
+<div data-slot="library-sub-nav" class="frost-ink sticky top-(--nav-h) z-30 h-(--subnav-h) border-b border-border before:absolute before:inset-0 before:-z-10 before:frost">
+  <Container size="wide" class="h-full max-[22.5rem]:px-3">
+    <div class="flex h-full items-center gap-3">
+      {
+        activeTab !== "home" && (
+          <button
+            type="button"
+            data-docs-drawer-open
+            aria-label="Open docs navigation"
+            aria-expanded="false"
+            aria-controls="docs-drawer"
+            class="inline-flex size-8 shrink-0 items-center justify-center gap-1 rounded-control border border-border text-xs font-medium text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-auto sm:px-2 lg:hidden"
+          >
+            <PanelLeft class="size-4" aria-hidden="true" />
+            <span class="hidden sm:inline">Menu</span>
+          </button>
+        )
+      }
+      <div data-library-tabs class="min-w-0 flex-1">
+        <TabStrip
+          variant="line"
+          driver="route"
+          baseline={false}
+          label={`${lib.name} sections`}
+          value={activeTab}
+          items={items}
+          class="[&_ul]:gap-4 sm:[&_ul]:gap-6"
+        />
       </div>
-
-      <a
-        href={repoUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="hidden shrink-0 items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground lg:inline-flex"
-      >
-        <BrandIcon icon={siGithub} class="size-4" />
-        <span>{lib.repo}</span>
-        <ArrowUpRight class="size-4" aria-hidden="true" />
-      </a>
+      <div class="hidden shrink-0 items-center gap-2 sm:flex">
+        <Tag tone={lib.tone} variant="outline">v{version}</Tag>
+        <a
+          href={libraryRepoUrl(lib)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${lib.slug} on GitHub`}
+          class="inline-flex size-8 items-center justify-center rounded-control text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <BrandIcon icon={siGithub} class="size-4" />
+        </a>
+      </div>
     </div>
   </Container>
-</nav>
+</div>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+
+  mountEach<HTMLElement>("[data-library-tabs]", (host) => {
+    const list = host.querySelector<HTMLElement>("ul");
+    const current = host.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !current) return () => {};
+    const box = list.getBoundingClientRect();
+    const tab = current.getBoundingClientRect();
+    if (tab.left < box.left || tab.right > box.right) {
+      list.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
+    }
+    return () => {};
+  });
+</script>

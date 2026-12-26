@@ -7,7 +7,7 @@ import { cn, pageId, type AstroPiece } from "#brand/brand-utils.ts";
 
 type TabStripEntry = Omit<TabStripItem, "icon"> & { icon?: AstroPiece };
 
-type Props = Omit<TabStripProps, "items"> & { items: readonly TabStripEntry[] } & Omit<
+type Props = Omit<TabStripProps, "items"> & { items: readonly TabStripEntry[]; baseline?: boolean } & Omit<
   HTMLAttributes<"div">,
   "children" | keyof TabStripProps
 >;
@@ -20,6 +20,7 @@ const {
   label,
   sticky = false,
   labels: _labels,
+  baseline = true,
   "data-slot": dataSlot = "tab-strip",
   class: className,
   ...rest
@@ -29,7 +30,7 @@ const uid = pageId(Astro.locals, "tab-strip");
 const activeIndex = Math.max(0, items.findIndex((item) => item.value === value));
 const selectedValue = items[activeIndex]?.value;
 const stickyClass = sticky ? "sticky top-0 z-10 bg-background" : undefined;
-const listClass = tabStrip[variant];
+const listClass = cn(tabStrip[variant], !baseline && "border-b-0");
 const itemClass = tabStripItem[variant];
 const RootTag = driver === "route" ? "nav" : "div";
 const rootClass =

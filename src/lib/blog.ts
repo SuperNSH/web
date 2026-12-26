@@ -18,7 +18,7 @@ export interface BlogPostEntry extends PostItem {
 export const blogPosts: readonly BlogPostEntry[] = [
   {
     slug: "one-domain-for-forty-libraries",
-    title: "Why SuperNSH puts 40 libraries on one domain",
+    title: "Why supernsh puts 40 libraries on one domain",
     summary:
       "Managing subdomains works for three crates. At forty repositories, a single unified docs hub keeps search, versions, and navigation sane.",
     date: "2026-12-20",
@@ -33,14 +33,14 @@ export const blogPosts: readonly BlogPostEntry[] = [
         heading: "When subdomains stop scaling",
         paragraphs: [
           "When you maintain three repositories, giving each one a subdomain is effortless. Once an ecosystem grows to forty repositories covering state, graphics, auth, hardware, and OS hooks, subdomains turn into a matrix of DNS records, drifting navbars, and fragmented search.",
-          "SuperNSH now lives under one roof at supernsh.dev. Every library gets its own landing page at /<lib>/latest/ and full docs at /<lib>/latest/docs/overview/, sharing one design system and one search index.",
+          "supernsh now lives under one roof at supernsh.dev. Every library gets its own landing page at /<lib>/latest/ and full docs at /<lib>/latest/docs/overview/, sharing one design system and one search index.",
         ],
       },
       {
         id: "one-contract",
         heading: "Shared navigation and Rust + TSX examples",
         paragraphs: [
-          "Moving between nsh-query, nsh-auth, and nsh-widgets takes one click in the sidebar switcher. Every page keeps the same reading layout, version selector, and dual Rust/TSX code examples.",
+          "Moving between nsh-query, nsh-auth, and nsh-widgets takes one click in the header switcher. Every page keeps the same reading layout and dual Rust/TSX code examples.",
         ],
       },
     ],
@@ -49,7 +49,7 @@ export const blogPosts: readonly BlogPostEntry[] = [
     slug: "one-contract-in-rust-and-tsx",
     title: "One contract in Rust and TSX",
     summary:
-      "How SuperNSH designs dual-surface modules so business logic in Rust and remote screens in TSX share identical mental models.",
+      "How supernsh designs dual-surface modules so business logic in Rust and remote screens in TSX share identical mental models.",
     date: "2026-12-12",
     readingTime: "5 min read",
     topic: "Engineering",
@@ -61,7 +61,7 @@ export const blogPosts: readonly BlogPostEntry[] = [
         id: "shared-semantics",
         heading: "Designing symmetric APIs",
         paragraphs: [
-          "Native Shell apps blend Rust crates with signed TSX screens. Instead of inventing separate abstractions for each language, every SuperNSH library defines one core contract first—types, error variants, and memory test doubles—and projects it cleanly into both Rust and TSX.",
+          "Native Shell apps blend Rust crates with signed TSX screens. Instead of inventing separate abstractions for each language, every supernsh library defines one core contract first—types, error variants, and memory test doubles—and projects it cleanly into both Rust and TSX.",
         ],
         code: {
           lang: "bash",

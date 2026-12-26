@@ -7,7 +7,6 @@ import HeroShell from "#brand/blocks/site/hero-shell.astro";
 import Section from "#brand/blocks/site/section.astro";
 import OutlineCard from "#brand/blocks/site/outline-card.astro";
 import CommitmentCards from "#brand/blocks/sections/commitment-cards.astro";
-import DocsSearch from "#brand/blocks/content/docs-search.astro";
 import BrandIcon from "#brand/components/brand-icon.astro";
 import CodeBlock from "#brand/components/code-block.astro";
 import CodeLines from "#brand/components/code-lines.astro";
@@ -18,8 +17,7 @@ import RingField from "#brand/components/ring-field.astro";
 import ShaderMaterial from "#brand/components/shader-material.astro";
 import Tag from "#brand/components/tag.astro";
 import { Button } from "#brand/starwind/button/index.ts";
-import LibrarySubNav from "#src/components/library-sub-nav.astro";
-import { buildSearchItems, docsForLibrary, type LibraryDocEntry } from "#src/lib/docs-helpers";
+import { docsForLibrary, type LibraryDocEntry } from "#src/lib/docs-helpers";
 import {
   libraryDocHref,
   libraryRegistry,
@@ -34,7 +32,6 @@ export function getStaticPaths() {
 const libraries = await loadLibraries();
 const lib = libraries.find((entry) => entry.slug === Astro.params.library)!;
 const allDocs = await getCollection("libraryDocs");
-const searchItems = buildSearchItems(allDocs);
 const libDocs = docsForLibrary(allDocs, lib.slug);
 const { name, version, tagline, surface, targets, features, examples } = lib;
 const repoUrl = libraryRepoUrl(lib);
@@ -82,9 +79,8 @@ const examplesTitle =
     title: `${name} · supernsh`,
     description: tagline || `Documentation for ${name}.`,
   }}
+  library={{ lib, version, docs: libDocs, activeTab: "home" }}
 >
-  <DocsSearch slot="nav-end" items={searchItems} hotkey slash />
-
   <HeroShell
     align="start"
     asideSize="wide"
@@ -161,8 +157,6 @@ const examplesTitle =
       )
     }
   </HeroShell>
-
-  <LibrarySubNav lib={lib} version={version} docs={libDocs} activeTab="home" />
 
   {
     examples.length > 0 && (

@@ -5,11 +5,10 @@ import Site from "#src/layouts/Site.astro";
 import PageIntro from "#brand/blocks/site/page-intro.astro";
 import Section from "#brand/blocks/site/section.astro";
 import OutlineCard from "#brand/blocks/site/outline-card.astro";
-import DocsSearch from "#brand/blocks/content/docs-search.astro";
 import TabStrip from "#brand/components/tab-strip.astro";
 import Tag from "#brand/components/tag.astro";
 import { Button } from "#brand/starwind/button/index.ts";
-import { buildSearchItems, docsForLibrary } from "#src/lib/docs-helpers";
+import { docsForLibrary } from "#src/lib/docs-helpers";
 import {
   librariesByCategory,
   libraryCategories,
@@ -22,7 +21,6 @@ import {
 
 await loadLibraries();
 const allDocs = await getCollection("libraryDocs");
-const searchItems = buildSearchItems(allDocs);
 
 const targetCount = libraryTargets().length;
 const note = [
@@ -51,8 +49,6 @@ const tabItems = [
       `Browse all ${libraryRegistry.length} MIT-licensed supernsh libraries for Native Shell apps in one docs hub.`,
   }}
 >
-  <DocsSearch slot="nav-end" items={searchItems} hotkey slash />
-
   <Section pad="section">
     <PageIntro
       title="supernsh libraries"

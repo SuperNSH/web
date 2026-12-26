@@ -1,5 +1,6 @@
 ---
 import { Copy, Check, Pencil, X } from "@lucide/astro";
+import { siGithub } from "simple-icons";
 import DocsSidebar from "#brand/blocks/content/docs-sidebar.astro";
 import DocsTitle from "#brand/blocks/content/docs-title.astro";
 import DocsPager from "#brand/blocks/content/docs-pager.astro";
@@ -7,23 +8,17 @@ import PostContents from "#brand/blocks/content/post-contents.astro";
 import Prose from "#brand/blocks/site/prose.astro";
 import TabStrip from "#brand/components/tab-strip.astro";
 import Tag from "#brand/components/tag.astro";
+import BrandIcon from "#brand/components/brand-icon.astro";
 import { Button } from "#brand/starwind/button/index.ts";
-import LibrarySubNav from "#src/components/library-sub-nav.astro";
-import LibrarySwitcher from "#src/components/library-switcher.astro";
 import DocsRightRail from "#src/components/docs-right-rail.astro";
 import type { DocsMenuGroup, DocsVersion } from "@hmziqrs/brand-core/docs-reference";
 import type { TocItem } from "@hmziqrs/brand-core/vocabulary";
 import type { LibraryDocEntry } from "#src/lib/docs-helpers";
-import {
-  libraryDocHref,
-  libraryHomeHref,
-  type LibraryRegistryEntry,
-} from "#src/lib/library-registry";
+import { libraryDocHref, libraryRepoUrl, type LibraryRegistryEntry } from "#src/lib/library-registry";
 
 interface Props {
   lib: LibraryRegistryEntry;
   entry: LibraryDocEntry;
-  libDocs: readonly LibraryDocEntry[];
   menu: DocsMenuGroup[];
   versions: DocsVersion[];
   toc: readonly TocItem[];
@@ -32,23 +27,30 @@ interface Props {
   rawMarkdown: string;
 }
 
-const { lib, entry, libDocs, menu, versions, toc, prev, next, rawMarkdown } = Astro.props;
+const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props;
 ---
-
-<LibrarySubNav lib={lib} version={entry.data.version} docs={libDocs} activeTab={entry.data.tab} showDrawerTrigger={true} />
 
 <div class="mx-auto flex w-full max-w-[100rem] items-start">
   <aside
+    id="docs-drawer"
     data-docs-sidebar-drawer
-    class="fixed inset-y-0 start-0 z-50 hidden w-72 overflow-y-auto border-e border-border bg-background p-6 lg:sticky lg:top-28 lg:z-0 lg:block lg:max-h-[calc(100svh-7rem)] lg:w-64 lg:shrink-0 lg:bg-transparent"
+    aria-label="Docs navigation"
+    class="fixed inset-y-0 start-0 z-50 hidden w-72 overflow-y-auto border-e border-border bg-background p-6 lg:sticky lg:top-(--header-h) lg:z-0 lg:block lg:max-h-[calc(100svh-var(--header-h))] lg:w-64 lg:shrink-0 lg:bg-transparent"
   >
-    <div class="mb-4 flex items-center justify-between lg:hidden">
-      <span class="font-heading text-sm font-semibold text-foreground">{lib.name}</span>
-      <Button variant="ghost" size="sm" data-docs-drawer-close aria-label="Close navigation">
-        <X class="size-4" aria-hidden="true" />
-      </Button>
+    <div class="mb-4 flex items-center justify-between gap-2 lg:hidden">
+      <span class="min-w-0 truncate font-heading text-sm font-semibold text-foreground">{lib.name}</span>
+      <div class="flex shrink-0 items-center gap-2">
+        <div class="flex items-center gap-2 sm:hidden">
+          <Tag tone={lib.tone} variant="outline">v{entry.data.version}</Tag>
+          <Button href={libraryRepoUrl(lib)} variant="ghost" size="sm" target="_blank" rel="noopener noreferrer" aria-label={`${lib.slug} on GitHub`}>
+            <BrandIcon icon={siGithub} class="size-4" />
+          </Button>
+        </div>
+        <Button variant="ghost" size="sm" data-docs-drawer-close aria-label="Close navigation">
+          <X class="size-4" aria-hidden="true" />
+        </Button>
+      </div>
     </div>
-    <LibrarySwitcher current={lib} version={entry.data.version} mode="docs" />
     <DocsSidebar
       menu={menu}
       currentSlug={entry.data.slug}
@@ -69,28 +71,17 @@ const { lib, entry, libDocs, menu, versions, toc, prev, next, rawMarkdown } = As
         <DocsTitle
           title={entry.data.title}
           lede={entry.data.summary}
-          trail={[
-            { label: "Libraries", href: "/libraries/" },
-            { label: lib.name, href: libraryHomeHref(lib.slug) },
-            { label: entry.data.group },
-          ]}
           seed={lib.slug}
           thin={true}
         />
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <Tag tone={lib.tone} variant="outline">{lib.name}</Tag>
-            <Tag variant="outline">v{entry.data.version}</Tag>
-            {entry.data.badge && <Tag variant="outline">{entry.data.badge}</Tag>}
-            <Tag variant="outline">
-              {entry.data.source === "site-docs" ? `${lib.repo}/site-docs` : `${lib.repo}/README.md`}
-            </Tag>
-          </div>
+          {entry.data.badge && <Tag variant="outline">{entry.data.badge}</Tag>}
 
           <Button
             variant="outline"
             size="sm"
+            class="ms-auto"
             data-copy-markdown
             data-markdown={rawMarkdown}
           >
@@ -146,15 +137,8 @@ const { lib, entry, libDocs, menu, versions, toc, prev, next, rawMarkdown } = As
       <DocsPager class="mt-8" prev={prev} next={next} />
     </div>
 
-    <aside class="sticky top-28 hidden max-h-[calc(100svh-7rem)] w-56 shrink-0 overflow-y-auto py-8 pe-6 xl:block">
-      {toc.length > 0 && <PostContents items={toc} variant="rail" class="lg:static" />}
-      <div class="mt-8 2xl:hidden">
-        <DocsRightRail toc={[]} />
-      </div>
-    </aside>
-
-    <aside class="sticky top-28 hidden max-h-[calc(100svh-7rem)] w-64 shrink-0 overflow-y-auto border-s border-border px-6 py-8 2xl:block">
-      <DocsRightRail toc={[]} />
+    <aside class="sticky top-(--header-h) hidden max-h-[calc(100svh-var(--header-h))] w-64 shrink-0 overflow-y-auto border-s border-border px-6 py-8 xl:block">
+      <DocsRightRail toc={toc} />
     </aside>
   </div>
 </div>
@@ -191,13 +175,58 @@ const { lib, entry, libDocs, menu, versions, toc, prev, next, rawMarkdown } = As
   const backdrop = document.querySelector<HTMLElement>("[data-docs-drawer-backdrop]");
   const openBtn = document.querySelector<HTMLButtonElement>("[data-docs-drawer-open]");
   const closeBtn = document.querySelector<HTMLButtonElement>("[data-docs-drawer-close]");
+  const desktop = window.matchMedia("(min-width: 64rem)");
+
+  const isOpen = () => openBtn?.getAttribute("aria-expanded") === "true";
 
   const toggleDrawer = (open: boolean) => {
     drawer?.classList.toggle("hidden", !open);
     backdrop?.classList.toggle("hidden", !open);
+    document.body.classList.toggle("overflow-hidden", open);
+    openBtn?.setAttribute("aria-expanded", String(open));
+    if (open) {
+      drawer?.setAttribute("role", "dialog");
+      drawer?.setAttribute("aria-modal", "true");
+      closeBtn?.focus();
+    } else {
+      drawer?.removeAttribute("role");
+      drawer?.removeAttribute("aria-modal");
+    }
+  };
+
+  const dismiss = () => {
+    toggleDrawer(false);
+    openBtn?.focus();
+  };
+
+  const trapTab = (event: KeyboardEvent) => {
+    const focusable = [...(drawer?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? [])].filter(
+      (element) => element.checkVisibility(),
+    );
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (!first || !last) return;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   };
 
   openBtn?.addEventListener("click", () => toggleDrawer(true));
-  closeBtn?.addEventListener("click", () => toggleDrawer(false));
-  backdrop?.addEventListener("click", () => toggleDrawer(false));
+  closeBtn?.addEventListener("click", dismiss);
+  backdrop?.addEventListener("click", dismiss);
+  drawer?.addEventListener("keydown", (event) => {
+    if (!isOpen()) return;
+    if (event.key === "Escape") dismiss();
+    if (event.key === "Tab") trapTab(event);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && isOpen()) dismiss();
+  });
+  desktop.addEventListener("change", () => {
+    if (desktop.matches && isOpen()) toggleDrawer(false);
+  });
 </script>

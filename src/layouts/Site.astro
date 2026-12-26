@@ -1,24 +1,39 @@
 ---
 import "#src/styles/app.css";
+import { getCollection } from "astro:content";
 import SiteLayout from "#brand/blocks/site/site-layout.astro";
+import DocsSearch from "#brand/blocks/content/docs-search.astro";
 import LocalizedHead from "#brand/components/localized-head.astro";
+import NavBar from "#brand/components/nav-bar.astro";
 import type { Props as SiteHeadProps } from "#brand/blocks/site/site-head.astro";
 import { site } from "#brand/site.ts";
 import { OG_SIZE } from "@hmziqrs/brand-core/og";
 import { localizedPath } from "@hmziqrs/brand-core/i18n/routing";
 import { applyTrailingSlash } from "@hmziqrs/brand-core/paths";
 import { baseLocale, getLocale, locales } from "$paraglide/runtime.js";
+import markUrl from "#src/assets/supernsh.svg?url";
+import LibrarySubNav from "#src/components/library-sub-nav.astro";
+import LibrarySwitcher from "#src/components/library-switcher.astro";
+import { buildSearchItems, type LibraryDocEntry } from "#src/lib/docs-helpers";
+import type { LibraryRegistryEntry } from "#src/lib/library-registry";
 import { siteChrome } from "#src/lib/site-chrome";
 
 interface Props {
   head: SiteHeadProps;
   locales?: readonly string[];
+  library?: {
+    lib: LibraryRegistryEntry;
+    version: string;
+    docs: readonly LibraryDocEntry[];
+    activeTab: "home" | LibraryDocEntry["data"]["tab"];
+  };
 }
 
-const { head, locales: pageLocales } = Astro.props;
+const { head, locales: pageLocales, library } = Astro.props;
 const locals = Astro.locals as { locale?: string; originalPathname?: string };
 const pageLocale = locals.locale ?? getLocale();
 const { nav, footer } = siteChrome(locals);
+const searchItems = buildSearchItems(await getCollection("libraryDocs"));
 const localizedPathname = locals.originalPathname ?? Astro.url.pathname;
 const canonicalPathname = applyTrailingSlash(
   localizedPath(localizedPathname, pageLocale, {
@@ -38,10 +53,31 @@ const sitemapEnabled = site.sitemap !== false && head.sitemap !== false;
   head={{ ...head, image, canonical, sitemap: sitemapEnabled }}
   path={localizedPathname}
   rhythm="flush"
-  nav={nav}
   footer={footer}
 >
   <LocalizedHead slot="head" path={localizedPathname} canonical={false} locales={pageLocales} />
-  <slot name="nav-end" slot="nav-end" />
+  <Fragment slot="header">
+    <NavBar
+      currentPath={localizedPathname}
+      {...nav}
+      maker={false}
+      icon={markUrl}
+      hideWordmarkOnPhone={Boolean(library)}
+      rowClass="gap-1 sm:gap-2 max-[22.5rem]:px-3 max-[22.5rem]:[&>div:last-child]:gap-0"
+    >
+      {
+        library && (
+          <Fragment slot="start">
+            <div class="flex min-w-0 items-center gap-1">
+              <span class="text-muted-foreground" aria-hidden="true">/</span>
+              <LibrarySwitcher current={library.lib} mode={library.activeTab === "home" ? "home" : "docs"} />
+            </div>
+          </Fragment>
+        )
+      }
+      <DocsSearch slot="end" items={searchItems} hotkey slash />
+    </NavBar>
+    {library && <LibrarySubNav {...library} />}
+  </Fragment>
   <slot />
 </SiteLayout>

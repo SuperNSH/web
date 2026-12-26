@@ -16,7 +16,7 @@ import { brandkit_common_more } from "$paraglide/messages/brandkit_common_more.j
 export type { NavChild };
 export type NavAnnouncement = import("@hmziqrs/brand-core/props").AnnouncementItem;
 
-export type Props = NavBarProps & Omit<HTMLAttributes<"header">, "children" | keyof NavBarProps>;
+export type Props = NavBarProps & { icon?: string; hideWordmarkOnPhone?: boolean } & Omit<HTMLAttributes<"header">, "children" | keyof NavBarProps>;
 
 const {
   currentPath = Astro.url.pathname,
@@ -36,6 +36,8 @@ const {
   size = "wide",
   rowClass,
   labels,
+  icon,
+  hideWordmarkOnPhone = false,
   class: className,
   ...rest
 } = Astro.props;
@@ -64,7 +66,8 @@ const actions = { links, cta, secondary, github, toggle, labels, size };
 const hasStart = Astro.slots.has("start");
 const hasEnd = Astro.slots.has("end");
 const hasMenu = Astro.slots.has("menu");
-const brandClass = cn("flex shrink-0 items-baseline gap-[0.35em] rounded-control text-lg", focusRing);
+const brandClass = cn("flex shrink-0 items-baseline gap-[0.35em] rounded-control text-lg", icon && "items-center gap-2", focusRing);
+const wordmarkClass = hideWordmarkOnPhone ? "@max-[40rem]:sr-only @max-[40rem]:absolute!" : undefined;
 ---
 
 {announcement && <Banner announcement={announcement} storageKey={announcementKey} labels={labels?.closeAnnouncement ? { dismiss: labels.closeAnnouncement } : undefined} />}
@@ -73,7 +76,8 @@ const brandClass = cn("flex shrink-0 items-baseline gap-[0.35em] rounded-control
     <div data-slot="nav-bar" data-variant={variant} data-sticky={sticky ? "true" : "false"} class={cn("@container relative z-40 pt-4", sticky && "sticky top-0", className)} {...rest}>
       <header class="relative isolate frost-ink before:absolute before:inset-0 before:-z-10 before:rounded-full before:ring-1 before:ring-foreground/15 before:shadow-overlay before:frost mx-auto flex h-14 w-[calc(100%-2rem)] max-w-4xl items-center gap-4 rounded-full py-2 pe-2 ps-6">
         <a href={href} dir="ltr" class={brandClass} data-nav-aura="brand">
-          <Wordmark name={wordmark} glint={config.material ?? true} />
+          {icon && <img src={icon} alt="" width="28" height="28" class="size-7 shrink-0" />}
+          <Wordmark name={wordmark} glint={config.material ?? true} class={wordmarkClass} />
           {maker && <span class="hidden text-[0.78em] text-muted-foreground @min-[40rem]:inline">{maker}</span>}
         </a>
         {hasStart && <slot name="start" />}
@@ -101,7 +105,8 @@ const brandClass = cn("flex shrink-0 items-baseline gap-[0.35em] rounded-control
             <NavBarMenu links={links.slice(0, half)} labels={labels} />
           </div>
           <a href={href} dir="ltr" class={brandClass} data-nav-aura="brand">
-            <Wordmark name={wordmark} glint={config.material ?? true} />
+            {icon && <img src={icon} alt="" width="28" height="28" class="size-7 shrink-0" />}
+          <Wordmark name={wordmark} glint={config.material ?? true} class={wordmarkClass} />
             {maker && <span class="hidden text-[0.78em] text-muted-foreground @min-[40rem]:inline">{maker}</span>}
           </a>
           <div class="flex items-center justify-end gap-2">
@@ -117,7 +122,8 @@ const brandClass = cn("flex shrink-0 items-baseline gap-[0.35em] rounded-control
       ) : (
         <Container {size} class={cn("flex h-14 items-center gap-6", rowClass)}>
           <a href={href} dir="ltr" class={brandClass} data-nav-aura="brand">
-            <Wordmark name={wordmark} glint={config.material ?? true} />
+            {icon && <img src={icon} alt="" width="28" height="28" class="size-7 shrink-0" />}
+          <Wordmark name={wordmark} glint={config.material ?? true} class={wordmarkClass} />
             {maker && <span class="hidden text-[0.78em] text-muted-foreground @min-[40rem]:inline">{maker}</span>}
           </a>
           {hasStart && <slot name="start" />}

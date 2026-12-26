@@ -17,61 +17,11 @@ export default defineSite({
       label: "Libraries",
       match: ["/libraries/"],
       children: [
-        {
-          label: "nsh-query",
-          href: "/query/latest/",
-          description: "TanStack Query-style async caching for Rust + TSX",
-        },
-        {
-          label: "nsh-auth",
-          href: "/auth/latest/",
-          description: "RFC 8252 OAuth 2.0, OIDC, PKCE & OS keyring",
-        },
-        {
-          label: "nsh-widgets",
-          href: "/widgets/latest/",
-          description: "One Widget Tree IR for 6 native platforms",
-        },
-        {
-          label: "nsh-webgpu",
-          href: "/webgpu/latest/",
-          description: "Hardware WebGPU canvas over wgpu 29",
-        },
-        {
-          label: "nsh-starter",
-          href: "/starter/latest/",
-          description: "Rust + TSX workspace template for all 6 targets",
-        },
-        {
-          label: "All 34 libraries",
-          href: "/libraries/",
-          description: "Browse every module in the SuperNSH ecosystem",
-        },
-      ],
-    },
-    {
-      label: "Docs",
-      children: [
-        {
-          label: "nsh-query Docs",
-          href: "/query/latest/docs/overview/",
-          description: "Caching, mutations, persistence & Rust/TSX API",
-        },
-        {
-          label: "nsh-auth Docs",
-          href: "/auth/latest/docs/overview/",
-          description: "9 providers, browser launchers & keyring setup",
-        },
-        {
-          label: "nsh-widgets Docs",
-          href: "/widgets/latest/docs/overview/",
-          description: "WidgetKit, RemoteViews, Plasma & GNOME",
-        },
-        {
-          label: "nsh-starter Docs",
-          href: "/starter/latest/docs/overview/",
-          description: "Scaffold your first Native Shell app",
-        },
+        ...["query", "auth", "widgets", "webgpu", "starter"].map((slug) => ({
+          label: `nsh-${slug}`,
+          href: `/${slug}/latest/`,
+        })),
+        { label: "All libraries", href: "/libraries/" },
       ],
     },
     { label: "Blog", href: "/blog/" },
@@ -81,7 +31,7 @@ export default defineSite({
   github: "https://github.com/SuperNSH",
   footer: {
     backdrop: "contour",
-    command: "nsh add nsh-query",
+    command: "nsh add github:SuperNSH/query",
     columns: [
       {
         title: "Libraries",

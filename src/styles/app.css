@@ -1,3 +1,18 @@
 @import "tailwindcss";
 @import "#brand/styles/index.css";
 @import "./palettes.css";
+
+:root {
+  --subnav-h: 0rem;
+  --header-h: calc(var(--nav-h, 3.5rem) + var(--subnav-h));
+}
+
+:root:has([data-slot="library-sub-nav"]) {
+  --subnav-h: 3rem;
+  scroll-padding-top: var(--subnav-h);
+}
+
+:root:has([data-slot="library-sub-nav"]) [data-under-nav] {
+  --hero-nav: var(--header-h);
+  margin-top: calc(-1 * var(--header-h));
+}

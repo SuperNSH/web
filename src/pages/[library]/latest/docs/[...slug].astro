@@ -1,13 +1,11 @@
 ---
 import { getCollection, render } from "astro:content";
 import Site from "#src/layouts/Site.astro";
-import DocsSearch from "#brand/blocks/content/docs-search.astro";
 import SuperNshDocsShell from "#src/components/supernsh-docs-shell.astro";
 import {
   buildDocNeighbors,
   buildDocsMenu,
   buildDocsVersions,
-  buildSearchItems,
   docsForLibrary,
   type LibraryDocEntry,
 } from "#src/lib/docs-helpers";
@@ -18,7 +16,6 @@ import {
 
 export async function getStaticPaths() {
   const allDocs = await getCollection("libraryDocs");
-  const searchItems = buildSearchItems(allDocs);
   const paths = [];
   for (const entry of allDocs) {
     const lib = libraryBySlug(entry.data.library);
@@ -26,7 +23,7 @@ export async function getStaticPaths() {
     const libDocs = docsForLibrary(allDocs, lib.slug);
     paths.push({
       params: { library: lib.slug, slug: entry.data.slug },
-      props: { lib, entry, libDocs, searchItems },
+      props: { lib, entry, libDocs },
     });
   }
   return paths;
@@ -36,10 +33,9 @@ interface Props {
   lib: LibraryRegistryEntry;
   entry: LibraryDocEntry;
   libDocs: LibraryDocEntry[];
-  searchItems: ReturnType<typeof buildSearchItems>;
 }
 
-const { lib, entry, libDocs, searchItems } = Astro.props;
+const { lib, entry, libDocs } = Astro.props;
 const { Content, headings } = await render(entry);
 const menu = buildDocsMenu(libDocs);
 const versions = buildDocsVersions(lib, entry.data.version);
@@ -55,16 +51,15 @@ const toc = headings
 
 <Site
   head={{
-    title: `${entry.data.title} · ${lib.name} · SuperNSH`,
+    title: `${entry.data.title} · ${lib.name} · supernsh`,
     description: `${lib.name} (${entry.data.group}) — ${entry.data.summary}`,
   }}
+  library={{ lib, version: entry.data.version, docs: libDocs, activeTab: entry.data.tab }}
 >
-  <DocsSearch slot="nav-end" items={searchItems} hotkey slash />
 
   <SuperNshDocsShell
     lib={lib}
     entry={entry}
-    libDocs={libDocs}
     menu={menu}
     versions={versions}
     toc={toc}
