@@ -17,8 +17,8 @@ describe("package list", () => {
   test("expands member globs and drops private and tool crates", async () => {
     const list = await readPackageList(
       {
-        read: async (file) => files[file] ?? null,
-        list: async (directory) => (directory === "crates" ? ["private", "one"] : []),
+        read: (file) => Promise.resolve(files[file] ?? null),
+        list: (directory) => Promise.resolve(directory === "crates" ? ["private", "one"] : []),
       },
       "org/demo",
     );
@@ -28,11 +28,13 @@ describe("package list", () => {
 
   test("lists remote directories", async () => {
     const source = createRemoteSource({
-      cache: { read: async () => undefined, write: async () => {} },
-      fetch: async (url) =>
-        url.includes("/contents/")
-          ? new Response('[{"name":"one","type":"dir"},{"name":"README.md","type":"file"}]')
-          : new Response("a".repeat(40)),
+      cache: { read: () => Promise.resolve(undefined), write: () => Promise.resolve() },
+      fetch: (url) =>
+        Promise.resolve(
+          url.includes("/contents/")
+            ? new Response('[{"name":"one","type":"dir"},{"name":"README.md","type":"file"}]')
+            : new Response("a".repeat(40)),
+        ),
     });
     expect(await source.listDirectories("org/demo", "master", "crates")).toEqual(["one"]);
   });
