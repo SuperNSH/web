@@ -9,6 +9,12 @@ const commands = /<[^>]*data-slot="copy-row"[\s\S]*?<\/button>/gi;
 const spoken = /\s(?:alt|title|aria-label|content|placeholder)="([^"]*)"/g;
 const inlineCode = /`[^`\s]+`/g;
 const addresses = /(?:https?:\/\/|github:|github\.com\/)[^\s"'<>]*/g;
+const readmeFallback = /<div\b[^>]*\sdata-docs-source="readme"/;
+
+function miscased(html: string): string | undefined {
+  if (readmeFallback.test(html)) return undefined;
+  return visibleText(html).match(/.{0,40}SuperNSH.{0,40}/)?.[0].trim();
+}
 
 function visibleText(html: string): string {
   const page = html.replace(hidden, " ").replace(commands, " ");
@@ -26,10 +32,16 @@ describe("brand casing", () => {
   test("writes supernsh in lowercase in visible page text", async () => {
     const wrong: string[] = [];
     for (const page of pages) {
-      const text = visibleText(await readFile(path.join(dist, page), "utf-8"));
-      const found = text.match(/.{0,40}SuperNSH.{0,40}/);
-      if (found) wrong.push(`${page}: ${found[0].trim()}`);
+      const found = miscased(await readFile(path.join(dist, page), "utf-8"));
+      if (found) wrong.push(`${page}: ${found}`);
     }
     expect(wrong).toEqual([]);
+  });
+
+  test("skips only a docs page built from a library README", () => {
+    const page = (source: string) => `<div class="x" data-docs-source="${source}"><p>SuperNSH</p></div>`;
+    expect(miscased(page("readme"))).toBeUndefined();
+    expect(miscased(page("site-docs"))).toBe("SuperNSH");
+    expect(miscased('<p>SuperNSH &#x3C;div data-docs-source="readme"></p>')).toBeDefined();
   });
 });

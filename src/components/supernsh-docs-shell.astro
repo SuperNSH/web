@@ -67,6 +67,7 @@ const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props
 
   <div class="flex min-w-0 flex-1 items-start">
     <div
+      data-docs-source={entry.data.source}
       data-pagefind-body
       data-pagefind-filter={`library:${lib.slug}`}
       class="mx-auto w-full min-w-0 max-w-[52rem] px-4 py-6 sm:px-6 lg:px-12 lg:py-8"

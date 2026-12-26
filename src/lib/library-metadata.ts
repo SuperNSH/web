@@ -4,6 +4,10 @@ export interface PackageFacts {
   description?: string;
 }
 
+export function siteCasing(text: string): string {
+  return text.replace(/\bSuperNSH\b(?!\/)/g, "supernsh");
+}
+
 function tableLines(toml: string, table: string): string[] {
   const lines: string[] = [];
   let inside = false;
@@ -70,11 +74,12 @@ export async function readPackageFacts(
   const sources: PackageFacts[] = [];
   if (cargo) sources.push(parseCargoFacts(cargo));
   if (nsh) sources.push(parseJsonFacts(nsh, `${repo}/nsh.json`));
-  const facts = mergeFacts(sources);
-  if (facts.name && facts.version) return facts;
-  const npm = await read("package.json");
-  if (!npm) return facts;
-  return mergeFacts([facts, parseJsonFacts(npm, `${repo}/package.json`)]);
+  let facts = mergeFacts(sources);
+  if (!facts.name || !facts.version) {
+    const npm = await read("package.json");
+    if (npm) facts = mergeFacts([facts, parseJsonFacts(npm, `${repo}/package.json`)]);
+  }
+  return { ...facts, description: facts.description && siteCasing(facts.description) };
 }
 
 export interface CrateFacts {
@@ -119,7 +124,7 @@ export function parsePublishedCrate(toml: string, workspaceToml = toml): CrateFa
   const description =
     tomlString(pkg, "description") ??
     (inheritsWorkspace(pkg, "description") ? tomlString(workspace, "description") : undefined);
-  return { name, description: description ?? "" };
+  return { name, description: siteCasing(description ?? "") };
 }
 
 async function expandMember(source: PackageSource, member: string): Promise<string[]> {

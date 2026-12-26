@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { demoUrl, readPackageList } from "../src/lib/library-metadata";
+import { demoUrl, readPackageFacts, readPackageList } from "../src/lib/library-metadata";
 import { createRemoteSource } from "../src/lib/remote-source";
 
 const crate = (name: string, extra = "") => `[package]\nname = "${name}"\ndescription = "${name} crate"\n${extra}`;
@@ -37,6 +37,14 @@ describe("package list", () => {
         ),
     });
     expect(await source.listDirectories("org/demo", "master", "crates")).toEqual(["one"]);
+  });
+});
+
+describe("library descriptions", () => {
+  test("use the site casing and keep repository paths", async () => {
+    const toml = '[package]\nname = "a"\nversion = "1.0.0"\ndescription = "SuperNSH camera, see SuperNSH/nsh-camera"\n';
+    const facts = await readPackageFacts((file) => Promise.resolve(file === "Cargo.toml" ? toml : null), "org/a");
+    expect(facts.description).toBe("supernsh camera, see SuperNSH/nsh-camera");
   });
 });
 
