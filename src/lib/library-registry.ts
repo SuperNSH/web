@@ -25,7 +25,6 @@ export interface RightRailLink {
   body: string;
   cta: string;
   href: string;
-  external?: boolean;
 }
 
 export const libraryRegistry: readonly Library[] = await loadLibraries();

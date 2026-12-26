@@ -1,5 +1,4 @@
 ---
-import { ArrowUpRight } from "@lucide/astro";
 import OutlineCard from "#brand/blocks/site/outline-card.astro";
 import PostContents from "#brand/blocks/content/post-contents.astro";
 import Tag from "#brand/components/tag.astro";
@@ -19,16 +18,9 @@ const { toc } = Astro.props;
   <div class:list={["flex flex-col gap-3", toc.length > 0 && "border-t border-border pt-6"]}>
     {
       rightRailLinks.map((link) => (
-        <OutlineCard
-          href={link.href}
-          class="flex flex-col gap-2 p-4 text-start"
-          {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-        >
+        <OutlineCard href={link.href} class="flex flex-col gap-2 p-4 text-start">
           <div class="flex items-center justify-between gap-2">
             <Tag variant="outline">{link.label}</Tag>
-            {link.external && (
-              <ArrowUpRight class="size-4 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />
-            )}
           </div>
           <p class="text-sm font-semibold text-foreground">{link.title}</p>
           <p class="text-xs text-muted-foreground">{link.body}</p>
