@@ -6,19 +6,20 @@ import Section from "#brand/blocks/site/section.astro";
 import ChannelCard from "#brand/components/channel-card.astro";
 import { Button } from "#brand/starwind/button/index.ts";
 import { communityChannels } from "#src/lib/community";
+import { libraryRegistry } from "#src/lib/library-registry";
 ---
 
 <Site
   head={{
     title: "Community · supernsh",
-    description: "Join the supernsh community on GitHub, propose new native modules, and sponsor ecosystem maintenance.",
+    description: "supernsh on GitHub: the library repositories, their issues, and the starter app.",
   }}
 >
   <Section pad="section">
     <PageIntro
       title="supernsh Community"
       accent="Community"
-      lede="Follow releases across 34 repositories, propose RFCs, share apps built on Native Shell, or sponsor ongoing maintenance."
+      lede="The code, the issues and the starter app are on GitHub."
     />
 
     <div class="grid w-full grid-cols-1 gap-4 pt-8 md:grid-cols-2">
@@ -38,7 +39,7 @@ import { communityChannels } from "#src/lib/community";
     </div>
   </Section>
 
-  <Section band="orange" title="Explore all 34 supernsh libraries." layout="center" pad="section">
+  <Section band="orange" title={`Explore all ${libraryRegistry.length} supernsh libraries.`} layout="center" pad="section">
     <div class="flex flex-wrap justify-center gap-3">
       <Button href="/libraries/" size="lg">
         Browse libraries<ArrowRight data-icon="inline-end" />
