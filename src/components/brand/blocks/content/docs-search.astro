@@ -263,6 +263,7 @@ const uid = pageId(Astro.locals, "docs-search");
     }
 
     private setStatus(text: string) {
+      this.status.classList.toggle("sr-only", !this.results.length);
       this.status.textContent = text;
     }
 
