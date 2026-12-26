@@ -14,12 +14,16 @@ import { brandkit_kit_docs_search_placeholder } from "$paraglide/messages/brandk
 import { brandkit_kit_sheet_close } from "$paraglide/messages/brandkit_kit_sheet_close.js";
 import Glass from "#brand/components/glass.astro";
 
-interface Props extends DocsSearchProps, Omit<HTMLAttributes<"button">, keyof DocsSearchProps | "class"> {
+interface Props extends Omit<DocsSearchProps, "items" | "labels">, Omit<HTMLAttributes<"button">, keyof DocsSearchProps | "class"> {
   class?: string;
+  items?: DocsSearchProps["items"];
+  labels?: DocsSearchProps["labels"] & { failed?: string };
+  scope?: { filter: string; value: string; label: string; restLabel: string };
 }
 
 const {
-  items,
+  items = [],
+  scope,
   label,
   placeholder,
   hotkey = true,
@@ -79,7 +83,9 @@ const uid = pageId(Astro.locals, "docs-search");
       data-index-url={resolvedIndex}
       data-hotkey={hotkey ? undefined : "false"}
       data-slash={slash ? undefined : "false"}
-      data-items={JSON.stringify(items)}
+      data-items={items.length ? JSON.stringify(items) : undefined}
+      data-scope={scope ? JSON.stringify(scope) : undefined}
+      data-label-failed={labels?.failed}
       data-label-loading={loadingText}
       data-label-nothing={nothingText}
       data-label-empty={emptyText}
@@ -165,9 +171,22 @@ const uid = pageId(Astro.locals, "docs-search");
     excerpt: string;
     meta?: Record<string, string>;
   }
-  interface PagefindApi {
-    search(query: string): Promise<{ results: { data(): Promise<PagefindData> }[] }>;
+  interface PagefindHit {
+    id: string;
+    data(): Promise<PagefindData>;
   }
+  interface PagefindApi {
+    search(query: string, options?: { filters: Record<string, string> }): Promise<{ results: PagefindHit[] }>;
+  }
+  interface SearchScope {
+    filter: string;
+    value: string;
+    label: string;
+    restLabel: string;
+  }
+
+  const RESULT_LIMIT = 12;
+  const SCOPED_LIMIT = 6;
 
   const escapeHtml = (text: string) =>
     text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -198,7 +217,9 @@ const uid = pageId(Astro.locals, "docs-search");
     private active = 0;
     private timer: ReturnType<typeof setTimeout> | undefined;
     private pagefindPromise: Promise<PagefindApi> | undefined;
-    private indexFailed = false;
+    private readonly scope: SearchScope | undefined;
+    private failed = false;
+    private loading = false;
     private run = 0;
 
     constructor(root: HTMLElement) {
@@ -219,6 +240,7 @@ const uid = pageId(Astro.locals, "docs-search");
       this.uid = this.panel.dataset.uid ?? "docs-search";
       this.hotkey = this.panel.dataset.hotkey !== "false";
       this.slash = this.panel.dataset.slash !== "false";
+      this.scope = this.panel.dataset.scope ? (JSON.parse(this.panel.dataset.scope) as SearchScope) : undefined;
       try {
         this.items = JSON.parse(this.panel.dataset.items ?? "[]") as SearchItem[];
       } catch {
@@ -263,44 +285,71 @@ const uid = pageId(Astro.locals, "docs-search");
         const api = mod.default ?? (mod as PagefindApi);
         if (typeof api.search !== "function") throw new Error("pagefind search unavailable");
         return api;
-      })();
+      })().catch((error: unknown) => {
+        this.pagefindPromise = undefined;
+        throw error;
+      });
       return this.pagefindPromise;
+    }
+
+    private async searchIndex(query: string): Promise<SearchResult[]> {
+      const pagefind = await this.loadPagefind();
+      const scope = this.scope;
+      const [scoped, all] = await Promise.all([
+        scope ? pagefind.search(query, { filters: { [scope.filter]: scope.value } }) : undefined,
+        pagefind.search(query),
+      ]);
+      const first = scoped?.results.slice(0, SCOPED_LIMIT) ?? [];
+      const seen = new Set(first.map((hit) => hit.id));
+      const rest = all.results.filter((hit) => !seen.has(hit.id)).slice(0, RESULT_LIMIT - first.length);
+      const toResult = async (hit: PagefindHit, group: string | undefined): Promise<SearchResult> => {
+        const data = await hit.data();
+        return {
+          titleHtml: highlight(data.meta?.title ?? data.url, query),
+          excerptHtml: data.excerpt,
+          url: data.url,
+          group: group ?? data.meta?.group ?? "",
+        };
+      };
+      return Promise.all([
+        ...first.map((hit) => toResult(hit, scope?.label)),
+        ...rest.map((hit) => toResult(hit, first.length ? scope?.restLabel : undefined)),
+      ]);
     }
 
     private async runSearch() {
       const run = ++this.run;
       const query = this.input.value;
+      this.failed = false;
+      this.loading = false;
       if (query.trim().length < 2) {
         this.results = this.fallback("");
         this.active = 0;
         this.render();
         return;
       }
-      this.setStatus(this.panel.dataset.labelLoading ?? "");
+      this.loading = true;
+      if (this.results.length) this.setStatus(this.panel.dataset.labelLoading ?? "");
+      else this.render();
       try {
-        if (this.indexFailed) throw new Error("pagefind index unavailable");
-        const pagefind = await this.loadPagefind();
-        const response = await pagefind.search(query.trim());
-        const found: SearchResult[] = [];
-        for (const hit of response.results.slice(0, 12)) {
-          const data = await hit.data();
-          if (data.meta?.locale && data.meta.locale !== this.locale) continue;
-          found.push({
-            titleHtml: highlight(data.meta?.title ?? data.url, query),
-            excerptHtml: data.excerpt,
-            url: data.url,
-            group: data.meta?.group ?? "",
-          });
-        }
+        const found = await this.searchIndex(query.trim());
         if (run !== this.run) return;
         this.results = found;
       } catch {
         if (run !== this.run) return;
-        this.indexFailed = true;
         this.results = this.fallback(query);
+        this.failed = true;
       }
+      this.loading = false;
       this.active = 0;
       this.render();
+    }
+
+    private message(query: string) {
+      if (query.trim().length < 2) return this.panel.dataset.labelEmpty ?? "";
+      if (this.failed) return this.panel.dataset.labelFailed ?? this.nothingText();
+      if (this.loading) return this.panel.dataset.labelLoading ?? "";
+      return this.nothingText();
     }
 
     private render() {
@@ -309,7 +358,7 @@ const uid = pageId(Astro.locals, "docs-search");
       if (!this.results.length) {
         const empty = document.createElement("p");
         empty.className = "px-4 py-12 text-center text-sm text-muted-foreground";
-        empty.textContent = query.trim().length >= 2 ? this.nothingText() : (this.panel.dataset.labelEmpty ?? "");
+        empty.textContent = this.message(query);
         this.list.append(empty);
       }
       let lastGroup = "";
@@ -351,9 +400,7 @@ const uid = pageId(Astro.locals, "docs-search");
         this.list.append(anchor);
       });
       this.openButton.hidden = !this.results[this.active];
-      this.setStatus(
-        query.trim().length >= 2 && !this.results.length ? this.nothingText() : "",
-      );
+      this.setStatus(query.trim().length >= 2 && (this.failed || !this.results.length) ? this.message(query) : "");
       const activeId = this.results[this.active] ? `${this.uid}-option-${this.active}` : undefined;
       if (activeId) this.input.setAttribute("aria-activedescendant", activeId);
       else this.input.removeAttribute("aria-activedescendant");
@@ -389,6 +436,7 @@ const uid = pageId(Astro.locals, "docs-search");
       this.render();
       this.input.focus();
       if (this.input.value.trim().length >= 2) this.schedule();
+      void this.loadPagefind().catch(() => {});
     }
 
     private closeDialog() {

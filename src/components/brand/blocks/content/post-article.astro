@@ -111,7 +111,7 @@ const railCols = endColumn
           )
         }
           <slot name="after" />
-          <div class={recipes.measure}>
+          <div data-pagefind-ignore class={recipes.measure}>
             {share && <ShareBar url={url} title={post.title} class="mt-16" {...shareProps} />}
             {author && <Byline author={author} class="mt-12 border-t border-border pt-8" />}
             {back && <PagerLink href={back.href} kind="prev" label={back.label} class={cn(author ? "mt-8" : "mt-12")} />}

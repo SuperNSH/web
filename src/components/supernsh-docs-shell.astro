@@ -54,7 +54,7 @@ const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props
     <DocsSidebar
       menu={menu}
       currentSlug={entry.data.slug}
-      hrefForSlug={(slug) => libraryDocHref(lib.slug, slug)}
+      hrefForSlug={(slug) => libraryDocHref(lib.slug, slug, Astro.params.version)}
       versions={versions}
       persistenceKey={`supernsh-docs-${lib.slug}`}
     />
@@ -66,7 +66,11 @@ const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props
   ></div>
 
   <div class="flex min-w-0 flex-1 items-start">
-    <div class="mx-auto w-full min-w-0 max-w-[52rem] px-4 py-6 sm:px-6 lg:px-12 lg:py-8">
+    <div
+      data-pagefind-body
+      data-pagefind-filter={`library:${lib.slug}`}
+      class="mx-auto w-full min-w-0 max-w-[52rem] px-4 py-6 sm:px-6 lg:px-12 lg:py-8"
+    >
       <div class="flex flex-col gap-3">
         <DocsTitle
           title={entry.data.title}
@@ -74,8 +78,9 @@ const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props
           seed={lib.slug}
           thin={true}
         />
+        <span hidden data-pagefind-ignore data-pagefind-meta="title">{lib.name} · {entry.data.title}</span>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <div data-pagefind-ignore class="flex flex-wrap items-center justify-between gap-3 pt-2">
           {entry.data.badge && <Tag variant="outline">{entry.data.badge}</Tag>}
 
           <Button
@@ -94,7 +99,7 @@ const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props
 
       {
         toc.length > 0 && (
-          <div class="mt-6 xl:hidden">
+          <div data-pagefind-ignore class="mt-6 xl:hidden">
             <PostContents items={toc} variant="inline" />
           </div>
         )
@@ -102,7 +107,7 @@ const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props
 
       {
         entry.rendered?.html.includes("data-lang-tabs") && (
-          <div class="mt-6 hidden justify-end [[data-preferred-lang]_&]:flex">
+          <div data-pagefind-ignore class="mt-6 hidden justify-end [[data-preferred-lang]_&]:flex">
             <TabStrip
               variant="segmented"
               driver="pressed"
@@ -121,7 +126,7 @@ const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props
         <slot />
       </Prose>
 
-      <div class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground">
+      <div data-pagefind-ignore class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground">
         <a
           href={entry.data.editUrl}
           target="_blank"
@@ -134,7 +139,7 @@ const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props
         <span>Source: github.com/{lib.repo}</span>
       </div>
 
-      <DocsPager class="mt-8" prev={prev} next={next} />
+      <DocsPager data-pagefind-ignore class="mt-8" prev={prev} next={next} />
     </div>
 
     <aside class="sticky top-(--header-h) hidden max-h-[calc(100svh-var(--header-h))] w-64 shrink-0 overflow-y-auto border-s border-border px-6 py-8 xl:block">

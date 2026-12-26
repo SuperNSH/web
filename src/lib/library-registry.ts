@@ -19,7 +19,7 @@ export interface LibraryCategory {
   summary: string;
 }
 
-export interface RightRailPartner {
+export interface RightRailLink {
   label: string;
   title: string;
   body: string;
@@ -74,7 +74,7 @@ export const libraryCategories: readonly LibraryCategory[] = [
   },
 ];
 
-export const rightRailPartners: readonly RightRailPartner[] = [
+export const rightRailLinks: readonly RightRailLink[] = [
   {
     label: "Starter",
     title: "nsh-starter",
@@ -94,12 +94,16 @@ export function librariesByCategory(category: LibraryCategoryId): readonly Libra
   return libraryRegistry.filter((lib) => lib.category === category);
 }
 
-export function libraryHomeHref(slug: string): string {
-  return `/${slug}/latest/`;
+export const LATEST_VERSION = "latest";
+
+export const publishedVersions: readonly string[] = [LATEST_VERSION];
+
+export function libraryHomeHref(slug: string, version = LATEST_VERSION): string {
+  return `/${slug}/${version}/`;
 }
 
-export function libraryDocHref(slug: string, docSlug = "overview"): string {
-  return `/${slug}/latest/docs/${docSlug}/`;
+export function libraryDocHref(slug: string, docSlug = "overview", version = LATEST_VERSION): string {
+  return `${libraryHomeHref(slug, version)}docs/${docSlug}/`;
 }
 
 export function libraryRepoUrl(lib: LibraryRegistryEntry): string {

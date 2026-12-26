@@ -16,7 +16,7 @@ interface Props {
 }
 
 const { lib, version, docs, activeTab } = Astro.props;
-const items = buildLibrarySubNav(lib, docs);
+const items = buildLibrarySubNav(lib, docs, Astro.params.version);
 ---
 
 <div data-slot="library-sub-nav" class="frost-ink sticky top-(--nav-h) z-30 h-(--subnav-h) border-b border-border before:absolute before:inset-0 before:-z-10 before:frost">

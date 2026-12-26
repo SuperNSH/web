@@ -10,7 +10,7 @@
 	},
 	"scripts": {
 		"dev": "astro dev",
-		"build": "astro build",
+		"build": "astro build && pagefind --site dist --exclude-selectors '[data-slot=copy-button]' --exclude-selectors '[data-copy-word]' --exclude-selectors '[role=tablist]'",
 		"preview": "astro preview",
 		"astro": "astro",
 		"typecheck": "astro check --minimumFailingSeverity hint",
@@ -21,7 +21,8 @@
 		"fmt": "hmziq-brand fmt",
 		"brand:check": "hmziq-brand check",
 		"docs:validate": "bun scripts/docs-cli.ts validate",
-		"docs:init": "bun scripts/docs-cli.ts init"
+		"docs:init": "bun scripts/docs-cli.ts init",
+		"check:links": "bun scripts/check-links.ts"
 	},
 	"dependencies": {
 		"@astrojs/markdown-remark": "7.3.1",

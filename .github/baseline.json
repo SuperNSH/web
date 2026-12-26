@@ -5,7 +5,7 @@
     "src/lib/load-libraries.ts eslint(complexity)": 1,
     "src/lib/load-libraries.ts eslint(require-await)": 1,
     "src/lib/preferred-lang.ts eslint(no-useless-return)": 1,
-    "src/pages/[library]/latest/index.astro typescript(no-non-null-assertion)": 1
+    "src/pages/[library]/[version]/index.astro typescript(no-non-null-assertion)": 1
   },
   "check": {
     "dist/blog/index.html shared-og": 1,

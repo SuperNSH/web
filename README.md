@@ -36,7 +36,7 @@ Remote builds resolve each branch to a commit once, then fetch files at that com
 bun run docs:validate
 bun run docs:init <library>
 bun scripts/docs-cli.ts schema
-bun test tests
+bun test tests scripts
 ```
 
 `docs:validate` checks every local manifest and that `public/schemas/site-docs.v1.json` matches the schema in `src/lib/site-docs-schema.ts`. `schema` rewrites that file.
@@ -53,7 +53,7 @@ bun run deploy:dry
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pull requests and on pushes to `master`. It installs from the lockfile, then runs typecheck, lint, tests, `docs:validate`, a remote build, the brand check and `check:links` when that script exists. A push to `master` then deploys.
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `master`. It installs from the lockfile, then runs typecheck, lint, `docs:validate`, a remote build, tests, the brand check and `check:links`. A push to `master` then deploys.
 
 Lint and the brand check have old findings. `.github/baseline.json` counts them per file and rule, and CI fails when a count goes up. After fixing some, lower the counts:
 
@@ -93,4 +93,4 @@ Copy `.env.example` to `.env` and fill in what the site uses. Blank values stay 
 
 ## Published endpoints
 
-The site ships `/sitemap-index.xml`, which points to `/sitemap-0.xml` (`/sitemap.xml` redirects to the index), `/robots.txt` and a 404 page. Response headers live in `public/_headers` and redirects in `public/_redirects`.
+The site ships `/sitemap-index.xml`, which points to `/sitemap-0.xml` (`/sitemap.xml` redirects to the index), `/robots.txt` and a 404 page. Response headers live in `public/_headers`. Redirects are generated into `dist/_redirects` by `src/lib/redirects.ts`. `bun run build` also writes the Pagefind search index, so search does not work in `bun run dev`.

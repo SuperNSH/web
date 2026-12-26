@@ -19,6 +19,28 @@ Why: the library tab bar draws one full-width hairline, so the strip's own line 
 
 Send upstream: `baseline` in `TabStripProps` in brand-core.
 
+## src/components/brand/blocks/content/docs-search.astro
+
+Changed:
+- `items` is optional, and `data-items` is left out when there are none, so a Pagefind-only dialog ships no list in the page.
+- New optional `scope` prop: `{ filter, value, label, restLabel }`. Matches with that Pagefind filter are listed first under `label`, the rest under `restLabel`.
+- New optional `labels.failed`, shown when the index cannot load. Before, a failed load with no items said nothing matched.
+- The list shows the loading text during the first search.
+- Pagefind starts loading when the dialog opens. A failed import is not kept, and result data is fetched in parallel.
+
+Why: supernsh replaced the inline list of every docs page with the Pagefind index, and library pages should rank their own library first.
+
+Send upstream: `scope` and `labels.failed` in `DocsSearchProps` in brand-core, same behaviour in Svelte.
+
+## src/components/brand/blocks/content/post-article.astro
+
+Changed:
+- `data-pagefind-ignore` on the block holding the share bar, byline, back link and pager.
+
+Why: they are inside the indexed article and their text showed up in search excerpts.
+
+Send upstream: the same attribute in the Astro and Svelte post articles.
+
 ## Not changed here, worth raising upstream
 
 - Under 360px the header needs tighter action spacing. The app does this through `rowClass` with a child selector in `src/layouts/Site.astro`, which depends on the markup of `nav-bar-actions.astro`.

@@ -1,4 +1,0 @@
-# Redirects
-/sitemap.xml /sitemap-index.xml 301
-/blog/one-domain-for-forty-libraries/ /blog/one-domain-for-every-library/ 301
-/blog/widget-tree-ir-six-targets/ /blog/one-widget-tree-native-renderers/ 301

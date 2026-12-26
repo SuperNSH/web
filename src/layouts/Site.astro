@@ -1,6 +1,5 @@
 ---
 import "#src/styles/app.css";
-import { getCollection } from "astro:content";
 import SiteLayout from "#brand/blocks/site/site-layout.astro";
 import DocsSearch from "#brand/blocks/content/docs-search.astro";
 import LocalizedHead from "#brand/components/localized-head.astro";
@@ -14,7 +13,7 @@ import { baseLocale, getLocale, locales } from "$paraglide/runtime.js";
 import markUrl from "#src/assets/supernsh.svg?url";
 import LibrarySubNav from "#src/components/library-sub-nav.astro";
 import LibrarySwitcher from "#src/components/library-switcher.astro";
-import { buildSearchItems, type LibraryDocEntry } from "#src/lib/docs-helpers";
+import type { LibraryDocEntry } from "#src/lib/docs-helpers";
 import type { LibraryRegistryEntry } from "#src/lib/library-registry";
 import { siteChrome } from "#src/lib/site-chrome";
 
@@ -33,7 +32,15 @@ const { head, locales: pageLocales, library } = Astro.props;
 const locals = Astro.locals as { locale?: string; originalPathname?: string };
 const pageLocale = locals.locale ?? getLocale();
 const { nav, footer } = siteChrome(locals);
-const searchItems = buildSearchItems(await getCollection("libraryDocs"));
+const searchScope = library && {
+  filter: "library",
+  value: library.lib.slug,
+  label: `In ${library.lib.name}`,
+  restLabel: "Other libraries and posts",
+};
+const searchFailed = import.meta.env.DEV
+  ? "Search needs a built site. It does not run in the dev server."
+  : "Search could not load. Reload the page to try again.";
 const localizedPathname = locals.originalPathname ?? Astro.url.pathname;
 const canonicalPathname = applyTrailingSlash(
   localizedPath(localizedPathname, pageLocale, {
@@ -45,17 +52,18 @@ const canonicalPathname = applyTrailingSlash(
   site.trailingSlash,
 );
 const canonical = new URL(canonicalPathname, site.url).href;
+const isNotFound = canonicalPathname === "/404/";
 const image = head.image ?? site.og.image ?? { src: "/og.png", ...OG_SIZE, alt: head.title ?? site.name };
-const sitemapEnabled = site.sitemap !== false && head.sitemap !== false;
+const sitemapEnabled = !isNotFound && site.sitemap !== false && head.sitemap !== false;
 ---
 
 <SiteLayout
-  head={{ ...head, image, canonical, sitemap: sitemapEnabled }}
+  head={{ ...head, image, canonical: isNotFound ? false : canonical, sitemap: sitemapEnabled }}
   path={localizedPathname}
   rhythm="flush"
   footer={footer}
 >
-  <LocalizedHead slot="head" path={localizedPathname} canonical={false} locales={pageLocales} />
+  {!isNotFound && <LocalizedHead slot="head" path={localizedPathname} canonical={false} locales={pageLocales} />}
   <Fragment slot="header">
     <NavBar
       currentPath={localizedPathname}
@@ -75,7 +83,13 @@ const sitemapEnabled = site.sitemap !== false && head.sitemap !== false;
           </Fragment>
         )
       }
-      <DocsSearch slot="end" items={searchItems} hotkey slash />
+      <DocsSearch
+        slot="end"
+        scope={searchScope}
+        labels={{ empty: "Type two or more letters to search.", failed: searchFailed }}
+        hotkey
+        slash
+      />
     </NavBar>
     {library && <LibrarySubNav {...library} />}
   </Fragment>

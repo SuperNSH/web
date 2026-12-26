@@ -29,11 +29,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - run: bun .github/scripts/gate.ts lint
-      - run: bun test tests
       - run: bun run docs:validate
       - run: bun run build
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      - run: bun test tests scripts
       - run: bun .github/scripts/gate.ts check
       - run: bun run --if-present check:links
 
