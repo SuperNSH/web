@@ -48,7 +48,7 @@ export const libraryIdentities: readonly LibraryIdentity[] = [
   identity("logging", "platform", "green"),
   identity("share", "platform", "green"),
   identity("wake-lock", "platform", "green"),
-  identity("starter", "tools", "orange"),
-  identity("icon-generator", "tools", "orange"),
-  identity("native-deps", "tools", "orange"),
+  identity("starter", "tools", "yellow"),
+  identity("icon-generator", "tools", "yellow"),
+  identity("native-deps", "tools", "yellow"),
 ];
