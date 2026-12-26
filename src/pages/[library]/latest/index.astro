@@ -7,7 +7,6 @@ import HeroShell from "#brand/blocks/site/hero-shell.astro";
 import Section from "#brand/blocks/site/section.astro";
 import OutlineCard from "#brand/blocks/site/outline-card.astro";
 import CommitmentCards from "#brand/blocks/sections/commitment-cards.astro";
-import DocsSearch from "#brand/blocks/content/docs-search.astro";
 import BrandIcon from "#brand/components/brand-icon.astro";
 import CodeBlock from "#brand/components/code-block.astro";
 import CodeLines from "#brand/components/code-lines.astro";
@@ -18,8 +17,7 @@ import RingField from "#brand/components/ring-field.astro";
 import ShaderMaterial from "#brand/components/shader-material.astro";
 import Tag from "#brand/components/tag.astro";
 import { Button } from "#brand/starwind/button/index.ts";
-import LibrarySubNav from "#src/components/library-sub-nav.astro";
-import { buildSearchItems, docsForLibrary } from "#src/lib/docs-helpers";
+import { docsForLibrary } from "#src/lib/docs-helpers";
 import {
   fallbackFeatures,
   loadLibraryExamples,
@@ -35,7 +33,6 @@ import {
 
 export async function getStaticPaths() {
   const allDocs = await getCollection("libraryDocs");
-  const searchItems = buildSearchItems(allDocs);
   return Promise.all(
     libraryRegistry.map(async (lib) => {
       const [manifest, version] = await Promise.all([
@@ -46,7 +43,7 @@ export async function getStaticPaths() {
       const libDocs = docsForLibrary(allDocs, lib.slug);
       return {
         params: { library: lib.slug },
-        props: { lib, manifest, version, examples, libDocs, searchItems },
+        props: { lib, manifest, version, examples, libDocs },
       };
     }),
   );
@@ -58,10 +55,9 @@ interface Props {
   version: string;
   examples: Awaited<ReturnType<typeof loadLibraryExamples>>;
   libDocs: ReturnType<typeof docsForLibrary>;
-  searchItems: ReturnType<typeof buildSearchItems>;
 }
 
-const { lib, manifest, version, examples, libDocs, searchItems } = Astro.props;
+const { lib, manifest, version, examples, libDocs } = Astro.props;
 const features = manifest?.features ?? fallbackFeatures(lib);
 const tagline = manifest?.tagline ?? lib.tagline;
 const surface = manifest?.surface ?? lib.surface;
@@ -111,11 +107,11 @@ const quickLinks = [
 
 <Site
   head={{
-    title: `${lib.name} · SuperNSH`,
+    title: `${lib.name} · supernsh`,
     description: tagline,
   }}
+  library={{ lib, version, docs: libDocs, activeTab: "home" }}
 >
-  <DocsSearch slot="nav-end" items={searchItems} hotkey slash />
 
   <HeroShell
     align="start"
@@ -178,8 +174,6 @@ const quickLinks = [
       </ProductWindow>
     </div>
   </HeroShell>
-
-  <LibrarySubNav lib={lib} version={version} docs={libDocs} activeTab="home" />
 
   <div class="relative isolate overflow-hidden">
     <RingField class="bottom-auto h-[42rem]" />
