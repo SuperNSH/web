@@ -1,15 +1,18 @@
 ---
+import { getCollection } from "astro:content";
 import OutlineCard from "#brand/blocks/site/outline-card.astro";
 import PostContents from "#brand/blocks/content/post-contents.astro";
 import Tag from "#brand/components/tag.astro";
 import type { TocItem } from "@hmziqrs/brand-core/vocabulary";
-import { rightRailLinks } from "#src/lib/library-registry";
+import { firstDocSlug } from "#src/lib/docs-helpers";
+import { libraryDocHref, rightRailLinks } from "#src/lib/library-registry";
 
 interface Props {
   toc: readonly TocItem[];
 }
 
 const { toc } = Astro.props;
+const allDocs = await getCollection("libraryDocs");
 ---
 
 <div class="flex flex-col gap-6">
@@ -18,7 +21,7 @@ const { toc } = Astro.props;
   <div class:list={["flex flex-col gap-3", toc.length > 0 && "border-t border-border pt-6"]}>
     {
       rightRailLinks.map((link) => (
-        <OutlineCard href={link.href} class="flex flex-col gap-2 p-4 text-start">
+        <OutlineCard href={libraryDocHref(link.library, firstDocSlug(allDocs, link.library))} class="flex flex-col gap-2 p-4 text-start">
           <div class="flex items-center justify-between gap-2">
             <Tag variant="outline">{link.label}</Tag>
           </div>

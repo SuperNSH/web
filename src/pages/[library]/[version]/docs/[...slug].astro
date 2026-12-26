@@ -42,7 +42,7 @@ interface Props {
 const { lib, entry, libDocs, segment } = Astro.props;
 const { Content, headings } = await render(entry);
 const menu = buildDocsMenu(libDocs);
-const versions = buildDocsVersions(lib, entry.data.version, segment);
+const versions = buildDocsVersions(lib, entry.data.version, segment, libDocs[0]?.data.slug);
 const { prev, next } = buildDocNeighbors(lib, libDocs, entry.data.slug, segment);
 const toc = headings
   .filter((h) => h.depth === 2 || h.depth === 3)

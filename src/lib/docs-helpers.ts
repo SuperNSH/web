@@ -19,6 +19,10 @@ export function docsForLibrary(
     .sort((a, b) => a.data.order - b.data.order);
 }
 
+export function firstDocSlug(allDocs: readonly LibraryDocEntry[], slug: string): string | undefined {
+  return docsForLibrary(allDocs, slug)[0]?.data.slug;
+}
+
 export function buildDocsMenu(docs: readonly LibraryDocEntry[]): DocsMenuGroup[] {
   const groups = new Map<string, LibraryDocEntry[]>();
   for (const entry of docs) {
@@ -40,10 +44,11 @@ export function buildDocsVersions(
   lib: LibraryRegistryEntry,
   release: string,
   current: string,
+  firstDoc: string | undefined,
 ): DocsVersion[] {
   return publishedVersions.map((version) => ({
     label: version === LATEST_VERSION ? `latest (v${release})` : version,
-    href: libraryDocHref(lib.slug, "overview", version),
+    href: libraryDocHref(lib.slug, firstDoc, version),
     current: version === current,
   }));
 }
@@ -70,6 +75,7 @@ export function buildDocNeighbors(
 export interface LibrarySubNavItem {
   value: string;
   label: string;
+  shortLabel?: string;
   href: string;
 }
 
@@ -81,8 +87,8 @@ export function buildLibrarySubNav(
   const items: LibrarySubNavItem[] = [
     { value: "home", label: "Home", href: libraryHomeHref(lib.slug, version) },
   ];
-  const tabDefs: readonly { tab: LibraryDocEntry["data"]["tab"]; label: string }[] = [
-    { tab: "get-started", label: "Getting Started" },
+  const tabDefs: readonly { tab: LibraryDocEntry["data"]["tab"]; label: string; shortLabel?: string }[] = [
+    { tab: "get-started", label: "Getting Started", shortLabel: "Start" },
     { tab: "guides", label: "Guides" },
     { tab: "examples", label: "Examples" },
     { tab: "api", label: "API" },
@@ -93,6 +99,7 @@ export function buildLibrarySubNav(
       items.push({
         value: def.tab,
         label: def.label,
+        shortLabel: def.shortLabel,
         href: libraryDocHref(lib.slug, first.data.slug, version),
       });
     }

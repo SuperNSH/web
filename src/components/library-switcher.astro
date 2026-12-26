@@ -1,4 +1,5 @@
 ---
+import { getCollection } from "astro:content";
 import { Check, ChevronDown } from "@lucide/astro";
 import Dropdown from "#brand/starwind/dropdown/index.ts";
 import { Button } from "#brand/starwind/button/index.ts";
@@ -9,6 +10,7 @@ import {
   libraryRegistry,
   type LibraryRegistryEntry,
 } from "#src/lib/library-registry";
+import { firstDocSlug } from "#src/lib/docs-helpers";
 
 interface Props {
   current: LibraryRegistryEntry;
@@ -16,6 +18,7 @@ interface Props {
 }
 
 const { current, mode = "docs" } = Astro.props;
+const allDocs = await getCollection("libraryDocs");
 ---
 
 <Dropdown.Root class="min-w-0">
@@ -37,7 +40,7 @@ const { current, mode = "docs" } = Astro.props;
               .filter((lib) => lib.category === cat.id)
               .map((lib) => (
                 <Dropdown.LinkItem
-                  href={mode === "docs" ? libraryDocHref(lib.slug, "overview") : libraryHomeHref(lib.slug)}
+                  href={mode === "docs" ? libraryDocHref(lib.slug, firstDocSlug(allDocs, lib.slug)) : libraryHomeHref(lib.slug)}
                   closeOnClick
                   aria-current={lib.slug === current.slug ? "page" : undefined}
                   class="justify-between text-sm"

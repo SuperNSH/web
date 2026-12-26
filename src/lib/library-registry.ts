@@ -24,7 +24,7 @@ export interface RightRailLink {
   title: string;
   body: string;
   cta: string;
-  href: string;
+  library: string;
 }
 
 export const libraryRegistry: readonly Library[] = await loadLibraries();
@@ -68,7 +68,7 @@ export const libraryCategories: readonly LibraryCategory[] = [
   {
     id: "tools",
     label: "Tools & Starters",
-    tone: "orange",
+    tone: "yellow",
     summary: "A starter app, app icon generation, and native dependency packaging.",
   },
 ];
@@ -81,7 +81,7 @@ export const rightRailLinks: readonly RightRailLink[] = [
       return libraryBySlug("starter")?.tagline ?? "";
     },
     cta: "Open starter docs",
-    href: "/starter/latest/docs/overview/",
+    library: "starter",
   },
 ];
 
@@ -101,8 +101,9 @@ export function libraryHomeHref(slug: string, version = LATEST_VERSION): string 
   return `/${slug}/${version}/`;
 }
 
-export function libraryDocHref(slug: string, docSlug = "overview", version = LATEST_VERSION): string {
-  return `${libraryHomeHref(slug, version)}docs/${docSlug}/`;
+export function libraryDocHref(slug: string, docSlug: string | undefined, version = LATEST_VERSION): string {
+  const home = libraryHomeHref(slug, version);
+  return docSlug === undefined ? home : `${home}docs/${docSlug}/`;
 }
 
 export function libraryRepoUrl(lib: LibraryRegistryEntry): string {
