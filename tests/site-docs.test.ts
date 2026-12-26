@@ -5,7 +5,7 @@ import { checkManifest, siteDocsJsonSchema, siteDocsManifestSchema } from "../sr
 
 describe("site docs schema", () => {
   test("published JSON schema matches the zod schema", () => {
-    expect(published as unknown).toEqual(JSON.parse(JSON.stringify(siteDocsJsonSchema())));
+    expect(published).toEqual(JSON.parse(JSON.stringify(siteDocsJsonSchema())));
   });
 
   test("rejects a wrong slug, repeated page slugs and paths outside site-docs", () => {

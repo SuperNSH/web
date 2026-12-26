@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOCS_SOURCE: remote
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/setup
+      - run: bun run typecheck
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: bun .github/scripts/gate.ts lint
+      - run: bun test tests
+      - run: bun run docs:validate
+      - run: bun run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: bun .github/scripts/gate.ts check
+      - run: bun run --if-present check:links
+
+  deploy:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
