@@ -18,7 +18,7 @@ const copied = copiedProp ?? labels?.copied ?? brandkit_common_copied();
 
 {
   label ? (
-    <Button data-slot="copy-button" data-copy-text={text} variant="outline" size="sm" class={cn("shrink-0", className)} {...rest}>
+    <Button data-slot="copy-button" data-copy-text={text} data-copied-label={copied} variant="outline" size="sm" class={cn("shrink-0", className)} {...rest}>
       <CopyIcons />
       <span class="grid">
         <span class="col-start-1 row-start-1 group-data-[copied]/button:invisible">{label}</span>
@@ -53,6 +53,11 @@ const copied = copiedProp ?? labels?.copied ?? brandkit_common_copied();
   import { isIslandOwned } from "@hmziqrs/brand-core/interactive";
   import { BRAND_EVENTS } from "@hmziqrs/brand-core/events";
   const timers = new WeakMap<HTMLElement, number>();
+  const originals = new WeakMap<HTMLElement, string>();
+  const status = document.createElement("span");
+  status.setAttribute("role", "status");
+  status.className = "sr-only";
+  document.body.append(status);
   document.addEventListener("click", (event) => {
     if (event.target instanceof Element && isIslandOwned(event.target)) return;
     const button = (event.target instanceof Element ? event.target : null)?.closest<HTMLElement>("[data-slot='copy-button']");
@@ -69,12 +74,21 @@ const copied = copiedProp ?? labels?.copied ?? brandkit_common_copied();
           word.dataset.original ??= word.textContent ?? "";
           word.textContent = button.dataset.copiedLabel ?? "";
         }
-        if (button.hasAttribute("aria-label")) button.setAttribute("aria-label", button.dataset.copiedLabel ?? "");
+        const copied = button.dataset.copiedLabel || document.querySelector<HTMLElement>("[data-copied-label]")?.dataset.copiedLabel || "";
+        const label = button.getAttribute("aria-label");
+        if (label !== null) {
+          if (!originals.has(button)) originals.set(button, label);
+          button.setAttribute("aria-label", copied || label);
+        }
+        if (!status.isConnected) document.body.append(status);
+        status.textContent = copied;
         const id = window.setTimeout(() => {
           timers.delete(button);
           delete button.dataset.copied;
           if (word && word.dataset.original) word.textContent = word.dataset.original;
-          if (button.hasAttribute("aria-label")) button.setAttribute("aria-label", button.dataset.copyLabel ?? "");
+          const original = originals.get(button);
+          if (original !== undefined) button.setAttribute("aria-label", original);
+          status.textContent = "";
         }, 2000);
         timers.set(button, id);
       },
