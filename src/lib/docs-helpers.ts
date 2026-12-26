@@ -1,9 +1,10 @@
 import type { CollectionEntry } from "astro:content";
-import type { DocsMenuGroup, DocsSearchItem, DocsVersion } from "@hmziqrs/brand-core/docs-reference";
+import type { DocsMenuGroup, DocsVersion } from "@hmziqrs/brand-core/docs-reference";
 import {
   libraryDocHref,
   libraryHomeHref,
-  libraryRegistry,
+  LATEST_VERSION,
+  publishedVersions,
   type LibraryRegistryEntry,
 } from "#src/lib/library-registry";
 
@@ -35,31 +36,33 @@ export function buildDocsMenu(docs: readonly LibraryDocEntry[]): DocsMenuGroup[]
   }));
 }
 
-export function buildDocsVersions(lib: LibraryRegistryEntry, version?: string): DocsVersion[] {
-  const resolved = version ?? lib.version;
-  return [
-    {
-      label: `latest (v${resolved})`,
-      href: libraryDocHref(lib.slug, "overview"),
-      current: true,
-    },
-  ];
+export function buildDocsVersions(
+  lib: LibraryRegistryEntry,
+  release: string,
+  current: string,
+): DocsVersion[] {
+  return publishedVersions.map((version) => ({
+    label: version === LATEST_VERSION ? `latest (v${release})` : version,
+    href: libraryDocHref(lib.slug, "overview", version),
+    current: version === current,
+  }));
 }
 
 export function buildDocNeighbors(
   lib: LibraryRegistryEntry,
   docs: readonly LibraryDocEntry[],
   currentSlug: string,
+  version?: string,
 ) {
   const idx = docs.findIndex((entry) => entry.data.slug === currentSlug);
   const prevEntry = idx > 0 ? docs[idx - 1] : undefined;
   const nextEntry = idx >= 0 && idx < docs.length - 1 ? docs[idx + 1] : undefined;
   return {
     prev: prevEntry
-      ? { title: prevEntry.data.title, href: libraryDocHref(lib.slug, prevEntry.data.slug) }
+      ? { title: prevEntry.data.title, href: libraryDocHref(lib.slug, prevEntry.data.slug, version) }
       : undefined,
     next: nextEntry
-      ? { title: nextEntry.data.title, href: libraryDocHref(lib.slug, nextEntry.data.slug) }
+      ? { title: nextEntry.data.title, href: libraryDocHref(lib.slug, nextEntry.data.slug, version) }
       : undefined,
   };
 }
@@ -73,9 +76,10 @@ export interface LibrarySubNavItem {
 export function buildLibrarySubNav(
   lib: LibraryRegistryEntry,
   docs: readonly LibraryDocEntry[],
+  version?: string,
 ): LibrarySubNavItem[] {
   const items: LibrarySubNavItem[] = [
-    { value: "home", label: "Home", href: libraryHomeHref(lib.slug) },
+    { value: "home", label: "Home", href: libraryHomeHref(lib.slug, version) },
   ];
   const tabDefs: readonly { tab: LibraryDocEntry["data"]["tab"]; label: string }[] = [
     { tab: "get-started", label: "Getting Started" },
@@ -89,24 +93,9 @@ export function buildLibrarySubNav(
       items.push({
         value: def.tab,
         label: def.label,
-        href: libraryDocHref(lib.slug, first.data.slug),
+        href: libraryDocHref(lib.slug, first.data.slug, version),
       });
     }
   }
   return items;
-}
-
-export function buildSearchItems(allDocs: readonly LibraryDocEntry[]): DocsSearchItem[] {
-  const nameBySlug = new Map(libraryRegistry.map((lib) => [lib.slug, lib.name]));
-  return allDocs.map((entry) => {
-    const libName = nameBySlug.get(entry.data.library) ?? entry.data.library;
-    return {
-      title: `${libName} · ${entry.data.title}`,
-      href: libraryDocHref(entry.data.library, entry.data.slug),
-      slug: `${entry.data.library}/${entry.data.slug}`,
-      locale: "en",
-      group: entry.data.group,
-      lede: entry.data.summary,
-    };
-  });
 }

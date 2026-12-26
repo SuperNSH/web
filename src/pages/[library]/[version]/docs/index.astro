@@ -1,0 +1,17 @@
+---
+import { getCollection } from "astro:content";
+import { docsForLibrary } from "#src/lib/docs-helpers";
+import { libraryDocHref, libraryRegistry, publishedVersions } from "#src/lib/library-registry";
+
+export function getStaticPaths() {
+  if (!import.meta.env.DEV) return [];
+  return libraryRegistry.flatMap((lib) =>
+    publishedVersions.map((version) => ({ params: { library: lib.slug, version } })),
+  );
+}
+
+const { library, version } = Astro.params;
+const first = docsForLibrary(await getCollection("libraryDocs"), library!)[0]?.data.slug;
+
+return Astro.redirect(libraryDocHref(library!, first, version));
+---

@@ -57,4 +57,4 @@ Copy `.env.example` to `.env` and fill in what the site uses. Blank values stay 
 
 ## Published endpoints
 
-The site ships `/sitemap-index.xml`, which points to `/sitemap-0.xml` (`/sitemap.xml` redirects to the index), `/robots.txt` and a 404 page. Response headers live in `public/_headers` and redirects in `public/_redirects`.
+The site ships `/sitemap-index.xml`, which points to `/sitemap-0.xml` (`/sitemap.xml` redirects to the index), `/robots.txt` and a 404 page. Response headers live in `public/_headers`. Redirects are generated into `dist/_redirects` by `src/lib/redirects.ts`. `bun run build` also writes the Pagefind search index, so search does not work in `bun run dev`.

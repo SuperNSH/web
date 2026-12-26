@@ -23,11 +23,18 @@ import {
   libraryRegistry,
   libraryRepoUrl,
   loadLibraries,
+  publishedVersions,
 } from "#src/lib/library-registry";
+import { assertNoSlugCollisions } from "#src/lib/reserved-routes";
 
 export function getStaticPaths() {
-  return libraryRegistry.map((lib) => ({ params: { library: lib.slug } }));
+  assertNoSlugCollisions(libraryRegistry.map((lib) => lib.slug));
+  return libraryRegistry.flatMap((lib) =>
+    publishedVersions.map((segment) => ({ params: { library: lib.slug, version: segment } })),
+  );
 }
+
+const segment = Astro.params.version;
 
 const libraries = await loadLibraries();
 const lib = libraries.find((entry) => entry.slug === Astro.params.library)!;
@@ -41,7 +48,7 @@ const installs = [
   { label: "Rust", command: lib.install.rust },
 ].filter((entry): entry is { label: string; command: string } => Boolean(entry.command));
 
-const overviewHref = libraryDocHref(lib.slug, libDocs[0]?.data.slug);
+const overviewHref = libraryDocHref(lib.slug, libDocs[0]?.data.slug, segment);
 
 const commitmentItems = features.slice(0, 3).map((item, idx) => ({
   n: String(idx + 1).padStart(2, "0"),
@@ -63,7 +70,7 @@ const quickLinkDefs: readonly {
 const quickLinks = quickLinkDefs.flatMap(({ tab, title, icon }) => {
   const doc = libDocs.find((entry) => entry.data.tab === tab);
   return doc
-    ? [{ title, icon, body: doc.data.title, href: libraryDocHref(lib.slug, doc.data.slug) }]
+    ? [{ title, icon, body: doc.data.title, href: libraryDocHref(lib.slug, doc.data.slug, segment) }]
     : [];
 });
 
@@ -82,6 +89,8 @@ const examplesTitle =
   library={{ lib, version, docs: libDocs, activeTab: "home" }}
 >
   <HeroShell
+    data-pagefind-body
+    data-pagefind-filter={`library:${lib.slug}`}
     align="start"
     asideSize="wide"
     scrim="reading"
@@ -99,13 +108,14 @@ const examplesTitle =
 
     <h1 slot="heading" class="hero-copy-shadow font-heading text-display font-semibold text-foreground">
       {name}
+      <span hidden data-pagefind-ignore data-pagefind-meta="title">{name}</span>
     </h1>
 
     <p slot="lede" class="hero-copy-shadow max-w-[36rem] text-lede text-foreground/85">
       {tagline}
     </p>
 
-    <div slot="actions" class="flex flex-wrap items-center gap-3">
+    <div slot="actions" data-pagefind-ignore class="flex flex-wrap items-center gap-3">
       <Button href={overviewHref} size="lg">
         Get started<ArrowRight data-icon="inline-end" />
       </Button>
@@ -114,7 +124,7 @@ const examplesTitle =
       </Button>
     </div>
 
-    <div slot="note" class="flex w-full flex-col gap-4">
+    <div slot="note" data-pagefind-ignore class="flex w-full flex-col gap-4">
       {
         installs.map((install) => (
           <div class="flex flex-col gap-1">
@@ -145,7 +155,7 @@ const examplesTitle =
 
     {
       examples.length > 0 && (
-        <div slot="aside" class="w-full">
+        <div slot="aside" data-pagefind-ignore class="w-full">
           <ProductWindow
             panel={false}
             title={examples[0].file}
@@ -160,7 +170,7 @@ const examplesTitle =
 
   {
     examples.length > 0 && (
-      <div class="relative isolate overflow-hidden">
+      <div data-pagefind-body class="relative isolate overflow-hidden">
         <RingField class="bottom-auto h-[42rem]" />
         <Section title={examplesTitle} pad="section">
           <CodeBlock
@@ -180,6 +190,7 @@ const examplesTitle =
   {
     commitmentItems.length > 0 && (
       <CommitmentCards
+        data-pagefind-body
         data={{ title: `Why ${name}`, seed: lib.slug, items: commitmentItems }}
         accent={true}
         numbered={true}
