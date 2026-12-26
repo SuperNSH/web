@@ -50,7 +50,7 @@ bun run deploy:preview
 bun run deploy:dry
 ```
 
-`cf` needs Node `^24.22.0`. Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment. The worker `supernsh` serves supernsh.dev (`cloudflare.config.ts`). A deploy attaches supernsh.dev to the Worker. Without a terminal, as in CI, `cf` overrides an existing origin for the domain and conflicting DNS records without asking. Check both before the first deploy, and remove only what you mean to replace.
+`cf` needs Node 22.23, 24.22 or 26.12, or a later release of the same major. CI uses Node 24. Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment. The worker `supernsh` serves supernsh.dev (`cloudflare.config.ts`). A deploy attaches supernsh.dev to the Worker. Without a terminal, as in CI, `cf` overrides an existing origin for the domain and conflicting DNS records without asking. Check both before the first deploy, and remove only what you mean to replace.
 
 ## CI
 
@@ -90,7 +90,7 @@ gh api repos/<owner>/<repo>/dispatches -f event_type=library-docs-changed
 - The record lives in the Actions cache. If GitHub drops it, the next run rebuilds.
 - A failed build deploys nothing and records nothing, so the next run tries again.
 - A run whose commit is no longer the head of `master` does not deploy.
-- GitHub turns off scheduled workflows in a public repository after 60 days without activity.
+- GitHub turns off scheduled workflows in a public repository after 60 days without activity. Turn Rebuild on again in the Actions tab, or run it by hand.
 
 ## Environment
 
