@@ -47,18 +47,25 @@ function diskCache(root: string): RemoteCache {
   };
 }
 
-export function createRepoFiles() {
+async function readPinnedCommits(): Promise<Record<string, string> | undefined> {
+  const file = process.env.DOCS_COMMITS;
+  return file ? (JSON.parse(await fs.readFile(file, "utf-8")) as Record<string, string>) : undefined;
+}
+
+export async function createRepoFiles() {
   const remote = createRemoteSource({
     fetch: (url, init) => fetch(url, init),
     cache: diskCache(path.resolve(process.cwd(), ".cache/docs")),
     token: process.env.GITHUB_TOKEN,
+    pinnedCommits: await readPinnedCommits(),
   });
+  const remoteOnly = process.env.DOCS_SOURCE === "remote";
+  const remoteAllowed = remoteOnly || process.env.DOCS_ALLOW_REMOTE === "true" || process.env.CI === "true";
 
   async function localCheckout(lib: LibraryIdentity): Promise<string | null> {
-    const remoteOnly = process.env.DOCS_SOURCE === "remote";
     const checkout = path.join(siblingRoot(), lib.localDir);
     if (!remoteOnly && (await pathExists(checkout))) return checkout;
-    if (remoteOnly || process.env.DOCS_ALLOW_REMOTE === "true" || process.env.CI === "true") return null;
+    if (remoteAllowed) return null;
     throw new Error(
       `No checkout of ${lib.repo} at ${checkout} and remote fetching is off. Set DOCS_ALLOW_REMOTE=true.`,
     );
@@ -82,5 +89,9 @@ export function createRepoFiles() {
     }
   }
 
-  return { readRepoFile, listRepoDirectories };
+  async function hasSource(lib: LibraryIdentity): Promise<boolean> {
+    return remoteAllowed || (await pathExists(path.join(siblingRoot(), lib.localDir)));
+  }
+
+  return { readRepoFile, listRepoDirectories, hasSource };
 }

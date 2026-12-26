@@ -7,6 +7,7 @@ export interface RemoteSourceOptions {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
   cache: RemoteCache;
   token?: string;
+  pinnedCommits?: Readonly<Record<string, string>>;
   sleep?: (milliseconds: number) => Promise<void>;
   timeoutMilliseconds?: number;
   retries?: number;
@@ -96,6 +97,7 @@ export function createRemoteSource(options: RemoteSourceOptions) {
     fetch,
     cache,
     token,
+    pinnedCommits = {},
     sleep = (milliseconds) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds)),
     timeoutMilliseconds = 15_000,
     retries = 3,
@@ -121,6 +123,8 @@ export function createRemoteSource(options: RemoteSourceOptions) {
 
   function resolveCommit(repo: string, branch: string): Promise<string> {
     const key = `${repo}@${branch}`;
+    const pinned = pinnedCommits[key];
+    if (pinned) return Promise.resolve(pinned);
     let pending = commits.get(key);
     if (!pending) {
       pending = fetchCommit(repo, branch);

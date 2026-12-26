@@ -41,6 +41,20 @@ function source(fake: ReturnType<typeof fakeFetch>, waits: number[] = [], cache 
 }
 
 describe("remote source", () => {
+  test("reads at a pinned commit without asking for the branch head", async () => {
+    const pinned = "b".repeat(40);
+    const fake = fakeFetch(() => new Response("body"));
+    const remote = createRemoteSource({
+      fetch: fake.fetch,
+      cache: memoryCache(),
+      pinnedCommits: { "SuperNSH/query@master": pinned },
+    });
+    await remote.readFile("SuperNSH/query", "master", "README.md");
+    expect(fake.calls.map((call) => call.url)).toEqual([
+      `https://raw.githubusercontent.com/SuperNSH/query/${pinned}/README.md`,
+    ]);
+  });
+
   test("resolves the branch once and reads raw files at that commit", async () => {
     const fake = fakeFetch(() => new Response("body"));
     const remote = source(fake);

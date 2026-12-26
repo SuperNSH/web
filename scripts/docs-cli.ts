@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { libraryIdentities, type LibraryIdentity } from "#src/lib/library-identity";
 import { readPackageFacts } from "#src/lib/library-metadata";
-import { pathExists, readOptionalFile, siblingRoot } from "#src/lib/repo-files";
+import { createRepoFiles, pathExists, readOptionalFile, siblingRoot } from "#src/lib/repo-files";
 import {
   checkManifest,
   manifestFiles,
@@ -17,13 +17,14 @@ const SCHEMA_FILE = path.resolve(import.meta.dirname, "../public/schemas/site-do
 
 type Result = { status: "manifest" | "readme" | "missing"; errors: string[] };
 
-async function validateLibrary(lib: LibraryIdentity): Promise<Result> {
-  const checkout = path.join(siblingRoot(), lib.localDir);
-  if (!(await pathExists(checkout))) return { status: "missing", errors: [] };
-  const siteDocs = path.join(checkout, "site-docs");
-  const raw = await readOptionalFile(path.join(siteDocs, "docs.json"));
+type RepoFiles = Awaited<ReturnType<typeof createRepoFiles>>;
+
+async function validateLibrary(files: RepoFiles, lib: LibraryIdentity): Promise<Result> {
+  if (!(await files.hasSource(lib))) return { status: "missing", errors: [] };
+  const read = (file: string) => files.readRepoFile(lib, file);
+  const raw = await read("site-docs/docs.json");
   if (raw === null) {
-    const hasReadme = await pathExists(path.join(checkout, "README.md"));
+    const hasReadme = (await read("README.md")) !== null;
     return {
       status: "readme",
       errors: hasReadme ? [] : [`${lib.slug}: neither site-docs/docs.json nor README.md`],
@@ -39,7 +40,7 @@ async function validateLibrary(lib: LibraryIdentity): Promise<Result> {
   }
   const errors = checkManifest(manifest, lib.slug).map((message) => `${label}: ${message}`);
   for (const file of manifestFiles(manifest)) {
-    if (!(await pathExists(path.join(siteDocs, file)))) {
+    if ((await read(`site-docs/${file}`)) === null) {
       errors.push(`${lib.slug}/site-docs/${file}: referenced file not found`);
     }
   }
@@ -61,7 +62,8 @@ async function runValidate() {
     errors.push(`registry slug "${slug}" is used twice`);
   }
 
-  const results = await Promise.all(libraryIdentities.map(validateLibrary));
+  const files = await createRepoFiles();
+  const results = await Promise.all(libraryIdentities.map((lib) => validateLibrary(files, lib)));
   errors.push(...results.flatMap((result) => result.errors));
   if (errors.length > 0) {
     for (const error of errors) console.error(`ERROR: ${error}`);
@@ -69,7 +71,7 @@ async function runValidate() {
   }
   const count = (status: Result["status"]) => results.filter((result) => result.status === status).length;
   console.log(
-    `Validated ${count("manifest")} site-docs manifests (${count("readme")} using README.md, ${count("missing")} without a local checkout, not checked).`,
+    `Validated ${count("manifest")} site-docs manifests (${count("readme")} using README.md, ${count("missing")} without a checkout or remote access, not checked).`,
   );
 }
 

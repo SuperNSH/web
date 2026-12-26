@@ -49,8 +49,8 @@ function sharedState(): SharedState {
   return shared.supernshLibraries;
 }
 
-export function readRepoFile(lib: LibraryIdentity, file: string): Promise<string | null> {
-  return sharedState().repoFiles.readRepoFile(lib, file);
+export async function readRepoFile(lib: LibraryIdentity, file: string): Promise<string | null> {
+  return (await sharedState().repoFiles).readRepoFile(lib, file);
 }
 
 function loadExamples(
@@ -97,7 +97,8 @@ async function loadDemo(lib: LibraryIdentity): Promise<string | undefined> {
 
 async function loadLibrary(lib: LibraryIdentity): Promise<Library> {
   const read = (file: string) => readRepoFile(lib, file);
-  const list = (directory: string) => sharedState().repoFiles.listRepoDirectories(lib, directory);
+  const list = async (directory: string) =>
+    (await sharedState().repoFiles).listRepoDirectories(lib, directory);
   const [manifest, facts, packages, demo] = await Promise.all([
     loadManifest(lib),
     readPackageFacts(read, lib.repo),
