@@ -10,8 +10,8 @@
         "@fontsource-variable/noto-sans-arabic": "^5.3.1",
         "@fontsource-variable/onest": "^5.3.1",
         "@fontsource/doto": "^5.3.0",
-        "@hmziqrs/brand-core": "file:./vendor/hmziqrs-brand-core-0.5.5.tgz",
-        "@hmziqrs/brand-textures": "file:./vendor/hmziqrs-brand-textures-0.5.5.tgz",
+        "@hmziqrs/brand-core": "file:./vendor/hmziqrs-brand-core-0.6.0.tgz",
+        "@hmziqrs/brand-textures": "file:./vendor/hmziqrs-brand-textures-0.6.0.tgz",
         "@inlang/paraglide-js": "3.5.1",
         "@inlang/plugin-message-format": "4.6.4",
         "@lucide/astro": "^1.48.0",
@@ -28,7 +28,7 @@
       },
       "devDependencies": {
         "@astrojs/check": "^0.9.12",
-        "@hmziqrs/brand-check": "file:./vendor/hmziqrs-brand-check-0.5.5.tgz",
+        "@hmziqrs/brand-check": "file:./vendor/hmziqrs-brand-check-0.6.0.tgz",
         "@resvg/resvg-js": "^2.6.2",
         "@types/bun": "1.5.0",
         "cf": "1.0.0",
@@ -204,11 +204,11 @@
 
     "@fontsource/doto": ["@fontsource/doto@5.3.1", "", {}, "sha512-BeNpIVeQrOGxua+n+3lzsZv7z+sgrJdLfjMy78kzuqD7dBe0gy0DBgAEbsGst3s3vozlKwVNfFN9EsUJtR6zlg=="],
 
-    "@hmziqrs/brand-check": ["@hmziqrs/brand-check@./vendor/hmziqrs-brand-check-0.5.5.tgz", { "dependencies": { "htmlparser2": "^12.0.0", "picomatch": "^4.0.2" }, "peerDependencies": { "@hmziqrs/brand-core": "^0.5.5", "oxfmt": ">=0.82.0", "oxlint": ">=1.85.0", "oxlint-tsgolint": ">=7.0.2009" }, "optionalPeers": ["@hmziqrs/brand-core", "oxfmt", "oxlint", "oxlint-tsgolint"], "bin": { "hmziq-brand": "./dist/bin/hmziq-brand.js" } }, "sha512-lV+XkBIqcqQEHquUdIbDnLFR0nnaQooAOQHlI8V2Vd7Pb/Vg3rujmtsoNOsmQu65RbXGoSMlt4ShZWPHUVBUGw=="],
+    "@hmziqrs/brand-check": ["@hmziqrs/brand-check@./vendor/hmziqrs-brand-check-0.6.0.tgz", { "dependencies": { "htmlparser2": "^12.0.0", "picomatch": "^4.0.2" }, "peerDependencies": { "@hmziqrs/brand-core": "^0.6.0", "oxfmt": ">=0.82.0", "oxlint": ">=1.85.0", "oxlint-tsgolint": ">=7.0.2009" }, "optionalPeers": ["@hmziqrs/brand-core", "oxfmt", "oxlint", "oxlint-tsgolint"], "bin": { "hmziq-brand": "./dist/bin/hmziq-brand.js" } }, "sha512-krr1Iw/fD4zfDE+F57PWWBus83ia/iOOiG4Vfhw4rpKKbisjzNup+9101SCEs6wNFOYZuZ+8dVa6ADjjYng+tg=="],
 
-    "@hmziqrs/brand-core": ["@hmziqrs/brand-core@./vendor/hmziqrs-brand-core-0.5.5.tgz", { "dependencies": { "rehype-sanitize": "^6.0.0", "remark-directive": "^4.0.0", "remark-gfm": "^4.0.1", "remark-parse": "^11.0.0", "remark-rehype": "^11.1.2", "shiki": "4.4.3", "unified": "^11.0.5", "unist-util-visit": "^5.1.0", "zod": "^4.6.7" }, "peerDependencies": { "@inlang/paraglide-js": "^2.23.0 || ^3.0.0", "@solana/spl-token": "^0.4.15", "@solana/web3.js": "^1.98.4", "buffer": "^6.0.3", "three": "^0.184.0", "uqr": "^0.1.3" }, "optionalPeers": ["@inlang/paraglide-js", "@solana/spl-token", "@solana/web3.js", "buffer", "three", "uqr"], "hasInstallScript": true }, "sha512-6Ezk9EA6o+8vDoA/rnqlsG0G3TLsg+M/wheXEIjsYHh8zATSbzTz1xKWGkPBzMiEFoUIt9+lUUvBu4/dw92wWA=="],
+    "@hmziqrs/brand-core": ["@hmziqrs/brand-core@./vendor/hmziqrs-brand-core-0.6.0.tgz", { "dependencies": { "rehype-sanitize": "^6.0.0", "remark-directive": "^4.0.0", "remark-gfm": "^4.0.1", "remark-parse": "^11.0.0", "remark-rehype": "^11.1.2", "shiki": "4.4.3", "unified": "^11.0.5", "unist-util-visit": "^5.1.0", "zod": "^4.6.7" }, "peerDependencies": { "@inlang/paraglide-js": "^2.23.0 || ^3.0.0", "@solana/spl-token": "^0.4.15", "@solana/web3.js": "^1.98.4", "buffer": "^6.0.3", "three": "^0.184.0", "uqr": "^0.1.3" }, "optionalPeers": ["@inlang/paraglide-js", "@solana/spl-token", "@solana/web3.js", "buffer", "three", "uqr"], "hasInstallScript": true }, "sha512-ZIzX6rcayPwMI2e4g5T6X/GyDZiU9/dcRyVjls+HqX5hJo4BqVCIFZaqmRjbjZ8+ioPzi1pOij0apg7peQy4DA=="],
 
-    "@hmziqrs/brand-textures": ["@hmziqrs/brand-textures@./vendor/hmziqrs-brand-textures-0.5.5.tgz", {}, "sha512-9yN03engFi6rOYJ924OvOVLcuZSgY9JCWCmo4Zy7OLRyS0ojiUMGyOy6POw9xU7/0Um9kHivDVm/YOEv8K+dKA=="],
+    "@hmziqrs/brand-textures": ["@hmziqrs/brand-textures@./vendor/hmziqrs-brand-textures-0.6.0.tgz", {}, "sha512-4We0kIicn8mNsjIu/fnRCDop/2cJN1atpE7iuqYeBh4jD+dnYAoSE2Qo+Vt1XMRx8kTdN5ulhNLymqasJOzHbA=="],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 
