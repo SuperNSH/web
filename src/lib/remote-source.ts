@@ -136,5 +136,23 @@ export function createRemoteSource(options: RemoteSourceOptions) {
     return body;
   }
 
-  return { resolveCommit, readFile };
+  async function listDirectories(repo: string, branch: string, directory: string): Promise<string[]> {
+    const sha = await resolveCommit(repo, branch);
+    const key = `${repo.replace("/", "__")}@${sha}/${directory}.directories`;
+    let body = await cache.read(key);
+    if (body === undefined) {
+      body = await request(
+        `https://api.github.com/repos/${repo}/contents/${directory}?ref=${sha}`,
+        "application/vnd.github+json",
+        repo,
+        directory,
+      );
+      await cache.write(key, body);
+    }
+    if (body === null) return [];
+    const entries = JSON.parse(body) as { name: string; type: string }[];
+    return entries.filter((entry) => entry.type === "dir").map((entry) => entry.name);
+  }
+
+  return { resolveCommit, readFile, listDirectories };
 }

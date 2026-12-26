@@ -76,3 +76,102 @@ export async function readPackageFacts(
   if (!npm) return facts;
   return mergeFacts([facts, parseJsonFacts(npm, `${repo}/package.json`)]);
 }
+
+export interface CrateFacts {
+  name: string;
+  description: string;
+}
+
+export interface PackageList {
+  crates: CrateFacts[];
+  imports: string[];
+}
+
+export interface PackageSource {
+  read: (file: string) => Promise<string | null>;
+  list: (directory: string) => Promise<string[]>;
+}
+
+const INTERNAL_DIRECTORIES = new Set([
+  "benches",
+  "e2e",
+  "examples",
+  "ext",
+  "fixtures",
+  "test",
+  "tests",
+  "tools",
+]);
+
+export function parseWorkspaceMembers(toml: string): string[] {
+  const body = tableLines(toml, "workspace").join("\n");
+  const members = body.match(/^\s*members\s*=\s*\[([^\]]*)\]/m)?.[1] ?? "";
+  return [...members.matchAll(/"([^"]+)"|'([^']+)'/g)].map((match) => match[1] ?? match[2]);
+}
+
+export function parsePublishedCrate(toml: string, workspaceToml = toml): CrateFacts | null {
+  const pkg = tableLines(toml, "package");
+  const name = tomlString(pkg, "name");
+  if (!name) return null;
+  const workspace = tableLines(workspaceToml, "workspace.package");
+  const publish = inheritsWorkspace(pkg, "publish") ? workspace : pkg;
+  if (publish.some((line) => /^\s*publish\s*=\s*(false|\[\s*\])/.test(line))) return null;
+  const description =
+    tomlString(pkg, "description") ??
+    (inheritsWorkspace(pkg, "description") ? tomlString(workspace, "description") : undefined);
+  return { name, description: description ?? "" };
+}
+
+async function expandMember(source: PackageSource, member: string): Promise<string[]> {
+  if (!member.endsWith("/*")) return [member];
+  const parent = member.slice(0, -2);
+  return (await source.list(parent)).map((directory) => `${parent}/${directory}`);
+}
+
+function exportNames(raw: string | null, label: string): string[] {
+  if (raw === null) return [];
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch (error) {
+    throw new Error(`Invalid JSON in ${label}: ${String(error)}`);
+  }
+  return Object.keys((json as { exports?: Record<string, unknown> }).exports ?? {});
+}
+
+export async function readPackageList(source: PackageSource, repo: string): Promise<PackageList> {
+  const root = await source.read("Cargo.toml");
+  const expanded = await Promise.all(
+    parseWorkspaceMembers(root ?? "").map((member) => expandMember(source, member)),
+  );
+  const members = expanded
+    .flat()
+    .filter((member) => member !== ".")
+    .filter((member) => !member.split("/").some((part) => INTERNAL_DIRECTORIES.has(part)))
+    .sort();
+  const found = await Promise.all(
+    members.map(async (member) => {
+      const [cargo, nsh] = await Promise.all([
+        source.read(`${member}/Cargo.toml`),
+        source.read(`${member}/nsh.json`),
+      ]);
+      const crate = cargo === null ? null : parsePublishedCrate(cargo, root ?? "");
+      return { crate, imports: crate ? exportNames(nsh, `${repo}/${member}/nsh.json`) : [] };
+    }),
+  );
+  const rootCrate = root === null ? null : parsePublishedCrate(root);
+  const rootImports = exportNames(await source.read("nsh.json"), `${repo}/nsh.json`);
+  return {
+    crates: [rootCrate, ...found.map((entry) => entry.crate)].filter(
+      (crate): crate is CrateFacts => crate !== null,
+    ),
+    imports: [...new Set([...rootImports, ...found.flatMap((entry) => entry.imports)])],
+  };
+}
+
+export function demoUrl(repo: string, workflow: string | null, readme: string | null): string | undefined {
+  const [owner, name] = repo.split("/");
+  const url = `https://${owner.toLowerCase()}.github.io/${name}/`;
+  const deploys = workflow?.includes("actions/deploy-pages@") ?? false;
+  return deploys || readme?.includes(url) ? url : undefined;
+}

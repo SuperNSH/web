@@ -1,0 +1,57 @@
+---
+import Section from "#brand/blocks/site/section.astro";
+import InlineCode from "#brand/components/inline-code.astro";
+import type { LibraryRegistryEntry } from "#src/lib/library-registry";
+
+interface Props {
+  packages: LibraryRegistryEntry["packages"];
+}
+
+const { packages } = Astro.props;
+const { crates, imports } = packages;
+const collapsed = crates.length > 24;
+const columns = crates.length > 1 ? "sm:grid-cols-2 lg:grid-cols-3" : "";
+---
+
+{
+  (crates.length > 0 || imports.length > 0) && (
+    <Section title="Packages" pad="section">
+      <div class="flex w-full flex-col gap-8" data-slot="library-packages">
+        {crates.length > 0 && (
+          <div class="flex flex-col gap-3">
+            <h3 class="font-heading text-base font-semibold text-foreground">
+              {crates.length === 1 ? "Rust crate" : `${crates.length} Rust crates`}
+            </h3>
+            <details open={!collapsed}>
+              <summary class:list={["cursor-pointer text-sm text-muted-foreground", { hidden: !collapsed }]}>
+                Show all crates
+              </summary>
+              <ul class:list={["grid grid-cols-1 gap-x-6", columns, { "pt-3": collapsed }]}>
+                {crates.map((crate) => (
+                  <li class="flex min-w-0 flex-col gap-1 border-t border-border py-3">
+                    <span class="font-mono text-sm font-medium break-all text-foreground">{crate.name}</span>
+                    {crate.description && <span class="text-sm text-muted-foreground">{crate.description}</span>}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
+        )}
+        {imports.length > 0 && (
+          <div class="flex flex-col gap-3">
+            <h3 class="font-heading text-base font-semibold text-foreground">
+              {imports.length === 1 ? "TSX import" : `${imports.length} TSX imports`}
+            </h3>
+            <ul class="flex flex-wrap gap-2">
+              {imports.map((name) => (
+                <li class="max-w-full break-all">
+                  <InlineCode>{name}</InlineCode>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </Section>
+  )
+}
