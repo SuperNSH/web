@@ -94,7 +94,7 @@ const flatEmpty = !grouped && filter !== "" && itemRows.length === 0;
   {...rest}
   aria-label={grouped ? label : undefined}
   data-slot={slot}
-  data-rail-driver={driver}
+  data-rail-driver={driver === "route" ? "static" : driver}
   data-rail-storage={storageKey}
   class={rootClass}
 >

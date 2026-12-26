@@ -37,17 +37,17 @@ const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props
     aria-label="Docs navigation"
     class="fixed inset-y-0 start-0 z-50 hidden w-72 overflow-y-auto border-e border-border bg-background p-6 lg:sticky lg:top-(--header-h) lg:z-0 lg:block lg:max-h-[calc(100svh-var(--header-h))] lg:w-64 lg:shrink-0 lg:bg-transparent"
   >
-    <div class="mb-4 flex items-center justify-between gap-2 lg:hidden">
-      <span class="min-w-0 truncate font-heading text-sm font-semibold text-foreground">{lib.name}</span>
-      <div class="flex shrink-0 items-center gap-2">
-        <div class="flex items-center gap-2 sm:hidden">
-          <Tag tone={lib.tone} variant="outline">v{entry.data.version}</Tag>
-          <Button href={libraryRepoUrl(lib)} variant="ghost" size="sm" target="_blank" rel="noopener noreferrer" aria-label={`${lib.slug} on GitHub`}>
-            <BrandIcon icon={siGithub} class="size-4" />
-          </Button>
-        </div>
-        <Button variant="ghost" size="sm" data-docs-drawer-close aria-label="Close navigation">
+    <div class="mb-4 flex flex-col gap-2 lg:hidden">
+      <div class="flex items-center justify-between gap-2">
+        <span class="min-w-0 font-heading text-sm font-semibold wrap-anywhere text-foreground">{lib.name}</span>
+        <Button variant="ghost" size="sm" class="shrink-0" data-docs-drawer-close aria-label="Close navigation">
           <X class="size-4" aria-hidden="true" />
+        </Button>
+      </div>
+      <div class="flex items-center justify-between gap-2 sm:hidden">
+        <Tag tone={lib.tone} variant="outline">v{entry.data.version}</Tag>
+        <Button href={libraryRepoUrl(lib)} variant="ghost" size="sm" target="_blank" rel="noopener noreferrer" aria-label={`${lib.slug} on GitHub`}>
+          <BrandIcon icon={siGithub} class="size-4" />
         </Button>
       </div>
     </div>
@@ -185,6 +185,16 @@ const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props
 
   const isOpen = () => openBtn?.getAttribute("aria-expanded") === "true";
 
+  const revealCurrentPage = () => {
+    const current = drawer?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!drawer || !current || !drawer.checkVisibility()) return;
+    const box = drawer.getBoundingClientRect();
+    const item = current.getBoundingClientRect();
+    if (item.top >= box.top && item.bottom <= box.bottom) return;
+    drawer.scrollTop += item.top - box.top - (box.height - item.height) / 2;
+  };
+  revealCurrentPage();
+
   const toggleDrawer = (open: boolean) => {
     drawer?.classList.toggle("hidden", !open);
     backdrop?.classList.toggle("hidden", !open);
@@ -194,6 +204,7 @@ const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props
       drawer?.setAttribute("role", "dialog");
       drawer?.setAttribute("aria-modal", "true");
       closeBtn?.focus();
+      revealCurrentPage();
     } else {
       drawer?.removeAttribute("role");
       drawer?.removeAttribute("aria-modal");
