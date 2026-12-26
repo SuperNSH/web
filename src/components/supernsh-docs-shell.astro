@@ -5,6 +5,7 @@ import DocsTitle from "#brand/blocks/content/docs-title.astro";
 import DocsPager from "#brand/blocks/content/docs-pager.astro";
 import PostContents from "#brand/blocks/content/post-contents.astro";
 import Prose from "#brand/blocks/site/prose.astro";
+import TabStrip from "#brand/components/tab-strip.astro";
 import Tag from "#brand/components/tag.astro";
 import { Button } from "#brand/starwind/button/index.ts";
 import LibrarySubNav from "#src/components/library-sub-nav.astro";
@@ -104,6 +105,23 @@ const { lib, entry, libDocs, menu, versions, toc, prev, next, rawMarkdown } = As
         toc.length > 0 && (
           <div class="mt-6 xl:hidden">
             <PostContents items={toc} variant="inline" />
+          </div>
+        )
+      }
+
+      {
+        entry.rendered?.html.includes("data-lang-tabs") && (
+          <div class="mt-6 hidden justify-end [[data-preferred-lang]_&]:flex">
+            <TabStrip
+              variant="segmented"
+              driver="pressed"
+              label="Preferred language"
+              value="tsx"
+              items={[
+                { value: "tsx", label: "TSX" },
+                { value: "rust", label: "Rust" },
+              ]}
+            />
           </div>
         )
       }
