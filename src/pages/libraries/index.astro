@@ -9,17 +9,30 @@ import DocsSearch from "#brand/blocks/content/docs-search.astro";
 import TabStrip from "#brand/components/tab-strip.astro";
 import Tag from "#brand/components/tag.astro";
 import { Button } from "#brand/starwind/button/index.ts";
-import { buildSearchItems } from "#src/lib/docs-helpers";
+import { buildSearchItems, docsForLibrary } from "#src/lib/docs-helpers";
 import {
   librariesByCategory,
   libraryCategories,
   libraryDocHref,
   libraryHomeHref,
   libraryRegistry,
+  libraryTargets,
+  loadLibraries,
 } from "#src/lib/library-registry";
 
+await loadLibraries();
 const allDocs = await getCollection("libraryDocs");
 const searchItems = buildSearchItems(allDocs);
+
+const targetCount = libraryTargets().length;
+const note = [
+  `${libraryRegistry.length} libraries`,
+  targetCount > 0 && `${targetCount} native targets`,
+  "MIT licensed",
+]
+  .filter(Boolean)
+  .join(" · ");
+const docsHref = (slug: string) => libraryDocHref(slug, docsForLibrary(allDocs, slug)[0]?.data.slug);
 
 const tabItems = [
   { value: "all", label: "All", count: libraryRegistry.length },
@@ -33,19 +46,19 @@ const tabItems = [
 
 <Site
   head={{
-    title: "Libraries · SuperNSH",
+    title: "Libraries · supernsh",
     description:
-      "Browse all 34 MIT-licensed dual Rust and TSX libraries in the SuperNSH ecosystem under one unified docs hub.",
+      `Browse all ${libraryRegistry.length} MIT-licensed supernsh libraries for Native Shell apps in one docs hub.`,
   }}
 >
   <DocsSearch slot="nav-end" items={searchItems} hotkey slash />
 
   <Section pad="section">
     <PageIntro
-      title="SuperNSH Libraries"
-      accent="Libraries"
-      lede="Every dual Rust and TSX module in the SuperNSH ecosystem, with docs pulled directly from each library repository under one roof."
-      note={`${libraryRegistry.length} libraries · 6 native targets · MIT licensed`}
+      title="supernsh libraries"
+      accent="libraries"
+      lede="Every supernsh library, with docs pulled directly from each library repository."
+      note={note}
     />
 
     <div class="pt-8">
@@ -77,7 +90,7 @@ const tabItems = [
                           </a>
                           <Tag tone={lib.tone} variant="outline">v{lib.version}</Tag>
                         </div>
-                        <p class="text-sm text-muted-foreground">{lib.tagline}</p>
+                        {lib.tagline && <p class="text-sm text-muted-foreground">{lib.tagline}</p>}
                       </div>
                       <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
                         <span class="font-mono text-muted-foreground">{lib.surface}</span>
@@ -85,7 +98,7 @@ const tabItems = [
                           <a href={libraryHomeHref(lib.slug)} class="text-foreground transition-colors hover:text-primary">
                             Home
                           </a>
-                          <a href={libraryDocHref(lib.slug, "overview")} class="text-primary transition-colors hover:underline">
+                          <a href={docsHref(lib.slug)} class="text-primary transition-colors hover:underline">
                             Docs
                           </a>
                         </div>
@@ -115,7 +128,7 @@ const tabItems = [
                         </a>
                         <Tag tone={lib.tone} variant="outline">v{lib.version}</Tag>
                       </div>
-                      <p class="text-sm text-muted-foreground">{lib.tagline}</p>
+                      {lib.tagline && <p class="text-sm text-muted-foreground">{lib.tagline}</p>}
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
                       <span class="font-mono text-muted-foreground">{lib.surface}</span>
@@ -123,7 +136,7 @@ const tabItems = [
                         <a href={libraryHomeHref(lib.slug)} class="text-foreground transition-colors hover:text-primary">
                           Home
                         </a>
-                        <a href={libraryDocHref(lib.slug, "overview")} class="text-primary transition-colors hover:underline">
+                        <a href={docsHref(lib.slug)} class="text-primary transition-colors hover:underline">
                           Docs
                         </a>
                       </div>

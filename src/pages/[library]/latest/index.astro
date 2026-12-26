@@ -19,61 +19,32 @@ import ShaderMaterial from "#brand/components/shader-material.astro";
 import Tag from "#brand/components/tag.astro";
 import { Button } from "#brand/starwind/button/index.ts";
 import LibrarySubNav from "#src/components/library-sub-nav.astro";
-import { buildSearchItems, docsForLibrary } from "#src/lib/docs-helpers";
-import {
-  fallbackFeatures,
-  loadLibraryExamples,
-  loadLibraryManifest,
-  loadLibraryVersion,
-} from "#src/lib/docs-loader";
+import { buildSearchItems, docsForLibrary, type LibraryDocEntry } from "#src/lib/docs-helpers";
 import {
   libraryDocHref,
   libraryRegistry,
   libraryRepoUrl,
-  type LibraryRegistryEntry,
+  loadLibraries,
 } from "#src/lib/library-registry";
 
-export async function getStaticPaths() {
-  const allDocs = await getCollection("libraryDocs");
-  const searchItems = buildSearchItems(allDocs);
-  return Promise.all(
-    libraryRegistry.map(async (lib) => {
-      const [manifest, version] = await Promise.all([
-        loadLibraryManifest(lib),
-        loadLibraryVersion(lib),
-      ]);
-      const examples = await loadLibraryExamples(lib, manifest);
-      const libDocs = docsForLibrary(allDocs, lib.slug);
-      return {
-        params: { library: lib.slug },
-        props: { lib, manifest, version, examples, libDocs, searchItems },
-      };
-    }),
-  );
+export function getStaticPaths() {
+  return libraryRegistry.map((lib) => ({ params: { library: lib.slug } }));
 }
 
-interface Props {
-  lib: LibraryRegistryEntry;
-  manifest: Awaited<ReturnType<typeof loadLibraryManifest>>;
-  version: string;
-  examples: Awaited<ReturnType<typeof loadLibraryExamples>>;
-  libDocs: ReturnType<typeof docsForLibrary>;
-  searchItems: ReturnType<typeof buildSearchItems>;
-}
-
-const { lib, manifest, version, examples, libDocs, searchItems } = Astro.props;
-const features = manifest?.features ?? fallbackFeatures(lib);
-const tagline = manifest?.tagline ?? lib.tagline;
-const surface = manifest?.surface ?? lib.surface;
-const targets = manifest?.targets ?? lib.targets;
-const installCommand = manifest?.install.tsx ?? manifest?.install.rust ?? lib.install;
+const libraries = await loadLibraries();
+const lib = libraries.find((entry) => entry.slug === Astro.params.library)!;
+const allDocs = await getCollection("libraryDocs");
+const searchItems = buildSearchItems(allDocs);
+const libDocs = docsForLibrary(allDocs, lib.slug);
+const { name, version, tagline, surface, targets, features, examples } = lib;
 const repoUrl = libraryRepoUrl(lib);
 
-const overviewDoc = libDocs[0];
-const overviewHref = libraryDocHref(lib.slug, overviewDoc?.data.slug ?? "overview");
-const guideDoc = libDocs.find((d) => d.data.tab === "guides") ?? overviewDoc;
-const exampleDoc = libDocs.find((d) => d.data.tab === "examples") ?? overviewDoc;
-const apiDoc = libDocs.find((d) => d.data.tab === "api") ?? overviewDoc;
+const installs = [
+  { label: "TSX", command: lib.install.tsx },
+  { label: "Rust", command: lib.install.rust },
+].filter((entry): entry is { label: string; command: string } => Boolean(entry.command));
+
+const overviewHref = libraryDocHref(lib.slug, libDocs[0]?.data.slug);
 
 const commitmentItems = features.slice(0, 3).map((item, idx) => ({
   n: String(idx + 1).padStart(2, "0"),
@@ -81,38 +52,35 @@ const commitmentItems = features.slice(0, 3).map((item, idx) => ({
   body: item.body,
 }));
 
-const quickLinks = [
-  {
-    title: "Getting Started",
-    body: `Install ${lib.name} and configure your Native Shell workspace.`,
-    href: overviewHref,
-    icon: BookOpen,
-  },
-  {
-    title: "Guides",
-    body: `Architecture patterns, platform setup, and testing doubles for ${lib.shortName}.`,
-    href: libraryDocHref(lib.slug, guideDoc?.data.slug ?? "overview"),
-    icon: Compass,
-  },
-  {
-    title: "Examples",
-    body: `Complete Rust and TSX snippets ready to run in Native Shell.`,
-    href: libraryDocHref(lib.slug, exampleDoc?.data.slug ?? "overview"),
-    icon: Code,
-  },
-  {
-    title: "API Reference",
-    body: `Full Rust crate and TSX module exports for v${version}.`,
-    href: libraryDocHref(lib.slug, apiDoc?.data.slug ?? "overview"),
-    icon: FileCode,
-  },
+const quickLinkDefs: readonly {
+  tab: LibraryDocEntry["data"]["tab"];
+  title: string;
+  icon: typeof BookOpen;
+}[] = [
+  { tab: "get-started", title: "Getting Started", icon: BookOpen },
+  { tab: "guides", title: "Guides", icon: Compass },
+  { tab: "examples", title: "Examples", icon: Code },
+  { tab: "api", title: "API Reference", icon: FileCode },
 ];
+
+const quickLinks = quickLinkDefs.flatMap(({ tab, title, icon }) => {
+  const doc = libDocs.find((entry) => entry.data.tab === tab);
+  return doc
+    ? [{ title, icon, body: doc.data.title, href: libraryDocHref(lib.slug, doc.data.slug) }]
+    : [];
+});
+
+const examplesTitle =
+  examples.some((sample) => sample.lang === "rust") &&
+  examples.some((sample) => sample.lang === "typescript")
+    ? "One contract in Rust and TSX"
+    : "Code";
 ---
 
 <Site
   head={{
-    title: `${lib.name} · SuperNSH`,
-    description: tagline,
+    title: `${name} · supernsh`,
+    description: tagline || `Documentation for ${name}.`,
   }}
 >
   <DocsSearch slot="nav-end" items={searchItems} hotkey slash />
@@ -134,7 +102,7 @@ const quickLinks = [
     </Fragment>
 
     <h1 slot="heading" class="hero-copy-shadow font-heading text-display font-semibold text-foreground">
-      {lib.name}
+      {name}
     </h1>
 
     <p slot="lede" class="hero-copy-shadow max-w-[36rem] text-lede text-foreground/85">
@@ -151,60 +119,79 @@ const quickLinks = [
     </div>
 
     <div slot="note" class="flex w-full flex-col gap-4">
-      <CopyRow
-        value={installCommand}
-        kind="command"
-        size="control"
-        width="wide"
-        copy="icon"
-        class="max-w-[30rem] frost border-foreground/20 text-start [--frost-fill:76%]"
-      />
+      {
+        installs.map((install) => (
+          <div class="flex flex-col gap-1">
+            {installs.length > 1 && (
+              <span class="hero-copy-shadow text-xs font-medium text-foreground/85">{install.label}</span>
+            )}
+            <CopyRow
+              value={install.command}
+              kind="command"
+              size="control"
+              width="wide"
+              copy="icon"
+              class="max-w-[30rem] frost border-foreground/20 text-start [--frost-fill:76%]"
+            />
+          </div>
+        ))
+      }
       <div class="flex flex-wrap items-center gap-2">
         <Tag tone={lib.tone} variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">v{version}</Tag>
-        <Tag variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">{surface}</Tag>
+        {surface && (
+          <Tag variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">{surface}</Tag>
+        )}
         {targets.map((target) => (
           <Tag variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">{target}</Tag>
         ))}
       </div>
     </div>
 
-    <div slot="aside" class="w-full">
-      <ProductWindow
-        panel={false}
-        title={examples[0].file}
-        class="w-full text-start [&>[data-slot=glass]]:[--frost-fill:72%]"
-      >
-        <CodeLines code={examples[0].code} lang={examples[0].lang} />
-      </ProductWindow>
-    </div>
+    {
+      examples.length > 0 && (
+        <div slot="aside" class="w-full">
+          <ProductWindow
+            panel={false}
+            title={examples[0].file}
+            class="w-full text-start [&>[data-slot=glass]]:[--frost-fill:72%]"
+          >
+            <CodeLines code={examples[0].code} lang={examples[0].lang} />
+          </ProductWindow>
+        </div>
+      )
+    }
   </HeroShell>
 
   <LibrarySubNav lib={lib} version={version} docs={libDocs} activeTab="home" />
 
-  <div class="relative isolate overflow-hidden">
-    <RingField class="bottom-auto h-[42rem]" />
-    <Section title="One contract in Rust and TSX" pad="section">
-      <CodeBlock
-        files={examples.map((sample) => ({
-          label: `${sample.label} · ${sample.file}`,
-          lang: sample.lang,
-          code: sample.code,
-        }))}
-        copy={true}
-        langChip={true}
-      />
-    </Section>
-  </div>
+  {
+    examples.length > 0 && (
+      <div class="relative isolate overflow-hidden">
+        <RingField class="bottom-auto h-[42rem]" />
+        <Section title={examplesTitle} pad="section">
+          <CodeBlock
+            files={examples.map((sample) => ({
+              label: `${sample.label} · ${sample.file}`,
+              lang: sample.lang,
+              code: sample.code,
+            }))}
+            copy={true}
+            langChip={true}
+          />
+        </Section>
+      </div>
+    )
+  }
 
-  <CommitmentCards
-    data={{
-      title: `Why ${lib.name}`,
-      seed: lib.slug,
-      items: commitmentItems,
-    }}
-    accent={true}
-    numbered={true}
-  />
+  {
+    commitmentItems.length > 0 && (
+      <CommitmentCards
+        data={{ title: `Why ${name}`, seed: lib.slug, items: commitmentItems }}
+        accent={true}
+        numbered={true}
+      />
+    )
+  }
 
   <Section title="Explore the documentation" pad="section">
     <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -232,7 +219,7 @@ const quickLinks = [
     </div>
   </Section>
 
-  <Section band="orange" title={`Start building with ${lib.name}.`} layout="center" pad="section">
+  <Section band="orange" title={`Start building with ${name}.`} layout="center" pad="section">
     <div class="flex flex-wrap justify-center gap-3">
       <Button href={overviewHref} size="lg">
         Read the docs<ArrowRight data-icon="inline-end" />

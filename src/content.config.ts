@@ -16,7 +16,7 @@ const libraryDocs = defineCollection({
     lang: z.enum(["rust", "tsx", "both"]),
     badge: z.string().optional(),
     editUrl: z.string(),
-    source: z.enum(["site-docs", "readme", "synthetic"]),
+    source: z.enum(["site-docs", "readme"]),
   }),
 });
 

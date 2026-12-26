@@ -1,182 +1,146 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { libraryRegistry, type LibraryRegistryEntry } from "../src/lib/library-registry";
+import { libraryIdentities, type LibraryIdentity } from "#src/lib/library-identity";
+import { readPackageFacts } from "#src/lib/library-metadata";
+import { pathExists, readOptionalFile, siblingRoot } from "#src/lib/repo-files";
+import {
+  checkManifest,
+  manifestFiles,
+  parseManifest,
+  SITE_DOCS_SCHEMA_URL,
+  siteDocsJsonSchema,
+  siteDocsManifestSchema,
+  type SiteDocsManifest,
+} from "#src/lib/site-docs-schema";
 
-const SIBLING_ROOT = path.resolve(process.cwd(), "..");
-const SCHEMA_URL = "https://supernsh.dev/schemas/site-docs.v1.json";
+const SCHEMA_FILE = path.resolve(import.meta.dirname, "../public/schemas/site-docs.v1.json");
 
-async function fileExists(filePath: string): Promise<boolean> {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
+type Result = { status: "manifest" | "readme" | "missing"; errors: string[] };
+
+async function validateLibrary(lib: LibraryIdentity): Promise<Result> {
+  const checkout = path.join(siblingRoot(), lib.localDir);
+  if (!(await pathExists(checkout))) return { status: "missing", errors: [] };
+  const siteDocs = path.join(checkout, "site-docs");
+  const raw = await readOptionalFile(path.join(siteDocs, "docs.json"));
+  if (raw === null) {
+    const hasReadme = await pathExists(path.join(checkout, "README.md"));
+    return {
+      status: "readme",
+      errors: hasReadme ? [] : [`${lib.slug}: neither site-docs/docs.json nor README.md`],
+    };
   }
+
+  const label = `${lib.slug}/site-docs/docs.json`;
+  let manifest: SiteDocsManifest;
+  try {
+    manifest = parseManifest(raw, label);
+  } catch (error) {
+    return { status: "manifest", errors: [(error as Error).message] };
+  }
+  const errors = checkManifest(manifest, lib.slug).map((message) => `${label}: ${message}`);
+  for (const file of manifestFiles(manifest)) {
+    if (!(await pathExists(path.join(siteDocs, file)))) {
+      errors.push(`${lib.slug}/site-docs/${file}: referenced file not found`);
+    }
+  }
+  return { status: "manifest", errors };
 }
 
-function validateManifestObject(raw: unknown, label: string): string[] {
-  const errors: string[] = [];
-  if (!raw || typeof raw !== "object") return [`${label}: root must be an object`];
-  const obj = raw as Record<string, unknown>;
-  const required = ["slug", "name", "shortName", "tagline", "surface", "install", "targets", "groups"];
-  for (const key of required) {
-    if (!(key in obj)) errors.push(`${label}: missing required field "${key}"`);
-  }
-  if ("version" in obj) {
-    errors.push(`${label}: remove "version" from docs.json (auto-read from Cargo.toml)`);
-  }
-  if (!Array.isArray(obj.groups) || obj.groups.length === 0) {
-    errors.push(`${label}: "groups" must be a non-empty array`);
-  }
-  return errors;
-}
-
-async function validateLibrary(lib: LibraryRegistryEntry): Promise<{ status: "ok" | "skip" | "fail"; errors: string[] }> {
-  const siteDocsDir = path.join(SIBLING_ROOT, lib.localDir, "site-docs");
-  const manifestPath = path.join(siteDocsDir, "docs.json");
-  if (!(await fileExists(manifestPath))) {
-    return { status: "skip", errors: [] };
-  }
-
-  const errors: string[] = [];
-  let parsed: Record<string, unknown>;
-  try {
-    parsed = JSON.parse(await fs.readFile(manifestPath, "utf-8")) as Record<string, unknown>;
-  } catch (err) {
-    return { status: "fail", errors: [`${lib.slug}/site-docs/docs.json: invalid JSON (${String(err)})`] };
-  }
-
-  errors.push(...validateManifestObject(parsed, `${lib.slug}/site-docs/docs.json`));
-
-  const examples = Array.isArray(parsed.examples) ? parsed.examples : [];
-  for (const ex of examples) {
-    const item = ex as { file?: string; code?: string };
-    if (item.code) {
-      errors.push(`${lib.slug}/site-docs/docs.json: inline "code" is banned; use "file": "snippets/..."`);
-    }
-    if (item.file && !(await fileExists(path.join(siteDocsDir, item.file)))) {
-      errors.push(`${lib.slug}/site-docs/${item.file}: referenced snippet file not found`);
-    }
-  }
-
-  const groups = Array.isArray(parsed.groups) ? parsed.groups : [];
-  for (const group of groups) {
-    const g = group as { items?: { file?: string }[] };
-    for (const item of g.items ?? []) {
-      if (item.file && !(await fileExists(path.join(siteDocsDir, item.file)))) {
-        errors.push(`${lib.slug}/site-docs/${item.file}: referenced markdown file not found`);
-      }
-    }
-  }
-
-  return { status: errors.length === 0 ? "ok" : "fail", errors };
+async function schemaDrift(): Promise<string[]> {
+  const published = await readOptionalFile(SCHEMA_FILE);
+  const matches =
+    published !== null &&
+    JSON.stringify(JSON.parse(published)) === JSON.stringify(siteDocsJsonSchema());
+  return matches ? [] : ["public/schemas/site-docs.v1.json is out of date: run bun scripts/docs-cli.ts schema"];
 }
 
 async function runValidate() {
-  let okCount = 0;
-  let skipCount = 0;
-  const allErrors: string[] = [];
-
-  for (const lib of libraryRegistry) {
-    const res = await validateLibrary(lib);
-    if (res.status === "ok") okCount += 1;
-    if (res.status === "skip") skipCount += 1;
-    allErrors.push(...res.errors);
+  const errors = await schemaDrift();
+  const slugs = libraryIdentities.map((lib) => lib.slug);
+  for (const slug of new Set(slugs.filter((value, index) => slugs.indexOf(value) !== index))) {
+    errors.push(`registry slug "${slug}" is used twice`);
   }
 
-  if (allErrors.length > 0) {
-    for (const err of allErrors) console.error(`ERROR: ${err}`);
+  const results = await Promise.all(libraryIdentities.map(validateLibrary));
+  errors.push(...results.flatMap((result) => result.errors));
+  if (errors.length > 0) {
+    for (const error of errors) console.error(`ERROR: ${error}`);
     process.exit(1);
   }
-  console.log(`Validated ${okCount} site-docs manifests (${skipCount} using README.md fallback).`);
+  const count = (status: Result["status"]) => results.filter((result) => result.status === status).length;
+  console.log(
+    `Validated ${count("manifest")} site-docs manifests (${count("readme")} using README.md, ${count("missing")} without a local checkout, not checked).`,
+  );
 }
 
-async function runInit(slug: string) {
-  const lib = libraryRegistry.find((entry) => entry.slug === slug);
-  if (!lib) {
-    console.error(`Unknown library slug "${slug}". Check src/lib/library-registry.ts.`);
-    process.exit(1);
-  }
-
-  const siteDocsDir = path.join(SIBLING_ROOT, lib.localDir, "site-docs");
-  const manifestPath = path.join(siteDocsDir, "docs.json");
-  if (await fileExists(manifestPath)) {
-    console.error(`${manifestPath} already exists.`);
-    process.exit(1);
-  }
-
-  await fs.mkdir(path.join(siteDocsDir, "snippets"), { recursive: true });
-  await fs.mkdir(path.join(siteDocsDir, "guides"), { recursive: true });
-  await fs.mkdir(path.join(siteDocsDir, "examples"), { recursive: true });
-  await fs.mkdir(path.join(siteDocsDir, "api"), { recursive: true });
-
-  const ident = lib.slug.replace(/-/g, "_");
-  const manifest = {
-    $schema: SCHEMA_URL,
-    slug: lib.slug,
-    name: lib.name,
-    shortName: lib.shortName,
-    tagline: lib.tagline,
-    surface: lib.surface,
-    install: { tsx: lib.install, rust: `cargo add ${lib.name}` },
-    targets: lib.targets,
-    features: [
-      { title: `${lib.surface} contract`, body: lib.tagline },
-      { title: "Memory test doubles", body: `Import ${lib.name}/memory in unit tests without hardware.` },
-      { title: "MIT licensed", body: "Small, auditable crate surface built for Native Shell." },
-    ],
-    examples: [
-      { label: "TSX", file: "snippets/hero.tsx", displayFile: `src/screens/${lib.slug}.tsx`, lang: "typescript" },
-      { label: "Rust", file: "snippets/hero.rs", displayFile: `src/${ident}.rs`, lang: "rust" },
-    ],
-    groups: [
-      { label: "Getting Started", tab: "get-started", items: [{ slug: "overview", file: "overview.md", title: "Overview & Installation", lang: "both" }] },
-      { label: "Guides", tab: "guides", items: [{ slug: "guides/usage", file: "guides/usage.md", title: "Usage Guide", lang: "both" }] },
-      { label: "Examples", tab: "examples", items: [{ slug: "examples/basic", file: "examples/basic.md", title: "Basic Example", lang: "tsx" }] },
-      { label: "API Reference", tab: "api", items: [{ slug: "api/reference", file: "api/reference.md", title: "Rust & TSX API", lang: "both" }] },
-    ],
-  };
-
-  await fs.writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf-8");
-  await fs.writeFile(
-    path.join(siteDocsDir, "snippets/hero.tsx"),
-    `import { Text, View } from "nsh";\nimport * as ${ident} from "${lib.name}";\n\nexport function Example() {\n  return (\n    <View>\n      <Text>${lib.name} ({Object.keys(${ident}).length} exports)</Text>\n    </View>\n  );\n}\n`,
-    "utf-8",
-  );
-  await fs.writeFile(
-    path.join(siteDocsDir, "snippets/hero.rs"),
-    `use ${lib.name.replace(/-/g, "_")} as module;\n\npub fn ready() {\n    let _ = std::any::type_name_of_val(&module::ready);\n}\n`,
-    "utf-8",
-  );
-  await fs.writeFile(
-    path.join(siteDocsDir, "overview.md"),
-    `---\ntitle: Overview & Installation\nsummary: ${lib.tagline}\n---\n\n## Installation\n\n\`\`\`bash\n${lib.install}\n\`\`\`\n`,
-    "utf-8",
-  );
-  await fs.writeFile(
-    path.join(siteDocsDir, "guides/usage.md"),
-    `---\ntitle: Usage Guide\nsummary: Core workflows for ${lib.name}.\n---\n\n## Core Workflow\n\nDocument the main ${lib.name} workflow here.\n`,
-    "utf-8",
-  );
-  await fs.writeFile(
-    path.join(siteDocsDir, "examples/basic.md"),
-    `---\ntitle: Basic Example\nsummary: Minimal example using ${lib.name}.\n---\n\n## Minimal Screen\n\nAdd a runnable example for ${lib.name} here.\n`,
-    "utf-8",
-  );
-  await fs.writeFile(
-    path.join(siteDocsDir, "api/reference.md"),
-    `---\ntitle: Rust & TSX API\nsummary: Public exports for ${lib.name}.\n---\n\n## Exports\n\nDocument Rust and TSX exports for ${lib.name} here.\n`,
-    "utf-8",
-  );
-  console.log(`Initialized ${siteDocsDir}`);
-}
-
-const [cmd, arg] = process.argv.slice(2);
-if (cmd === "validate") {
-  await runValidate();
-} else if (cmd === "init" && arg) {
-  await runInit(arg);
-} else {
-  console.log("Usage:\n  bun scripts/docs-cli.ts validate\n  bun scripts/docs-cli.ts init <library-slug>");
+function fail(message: string): never {
+  console.error(message);
   process.exit(1);
+}
+
+async function runInit(slug: string, description?: string) {
+  const lib = libraryIdentities.find((entry) => entry.slug === slug);
+  if (!lib) fail(`Unknown library slug "${slug}". Check src/lib/library-identity.ts.`);
+
+  const checkout = path.join(siblingRoot(), lib.localDir);
+  if (!(await pathExists(checkout))) fail(`No checkout at ${checkout}.`);
+  const siteDocs = path.join(checkout, "site-docs");
+  const manifestPath = path.join(siteDocs, "docs.json");
+  if (await pathExists(manifestPath)) fail(`${manifestPath} already exists.`);
+
+  const facts = await readPackageFacts(
+    (file) => readOptionalFile(path.join(checkout, file)),
+    lib.repo,
+  );
+  const tagline = description ?? facts.description;
+  const manifest = siteDocsManifestSchema.safeParse({
+    $schema: SITE_DOCS_SCHEMA_URL,
+    slug: lib.slug,
+    name: facts.name ?? lib.slug,
+    shortName: lib.slug
+      .split("-")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" "),
+    tagline,
+    install: {},
+    groups: [
+      {
+        label: "Getting Started",
+        tab: "get-started",
+        items: [{ slug: "overview", file: "overview.md", title: "Overview" }],
+      },
+    ],
+  });
+  if (!manifest.success) {
+    fail(`No usable description found. Run: bun run docs:init ${slug} "<one sentence about the library>"`);
+  }
+
+  await fs.mkdir(siteDocs, { recursive: true });
+  await fs.writeFile(manifestPath, `${JSON.stringify(manifest.data, null, 2)}\n`, "utf-8");
+  await fs.writeFile(
+    path.join(siteDocs, "overview.md"),
+    `---\ntitle: Overview\nsummary: ${tagline}\n---\n\n${tagline}\n`,
+    { encoding: "utf-8", flag: "wx" },
+  );
+  console.log(
+    `Initialized ${siteDocs}. Add surface, targets, install commands and pages from the source; this replaces the README on the hub.`,
+  );
+}
+
+async function runSchema() {
+  await fs.writeFile(SCHEMA_FILE, `${JSON.stringify(siteDocsJsonSchema(), null, 2)}\n`, "utf-8");
+  console.log(`Wrote ${SCHEMA_FILE}`);
+}
+
+const [command, slug, description] = process.argv.slice(2);
+if (command === "validate") {
+  await runValidate();
+} else if (command === "schema") {
+  await runSchema();
+} else if (command === "init" && slug) {
+  await runInit(slug, description);
+} else {
+  fail(
+    'Usage:\n  bun scripts/docs-cli.ts validate\n  bun scripts/docs-cli.ts schema\n  bun scripts/docs-cli.ts init <library-slug> ["<description>"]',
+  );
 }

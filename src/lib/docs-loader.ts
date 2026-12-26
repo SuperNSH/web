@@ -1,16 +1,14 @@
-import fs from "node:fs/promises";
 import path from "node:path";
 import type { Loader, LoaderContext } from "astro/loaders";
-import {
-  libraryRegistry,
-  type LibraryCodeSample,
-  type LibraryFeature,
-  type LibraryRegistryEntry,
-} from "#src/lib/library-registry";
-import { siteDocsManifestSchema, type SiteDocsManifest } from "#src/lib/site-docs-schema";
+import { libraryIdentities } from "#src/lib/library-identity";
+import { loadLibraries, readRepoFile, type Library } from "#src/lib/load-libraries";
+import { siblingRoot } from "#src/lib/repo-files";
+import type { SiteDocsManifest } from "#src/lib/site-docs-schema";
 
-const SIBLING_ROOT = path.resolve(process.cwd(), "..");
-const REMOTE_CACHE_DIR = path.resolve(process.cwd(), ".cache/docs");
+type DataEntry = Parameters<LoaderContext["store"]["set"]>[0];
+
+const RELOAD_DELAY_MILLISECONDS = 200;
+const WATCHED_PATHS = ["site-docs", "README.md", "Cargo.toml", "nsh.json", "package.json"];
 
 function parseFrontmatter(raw: string): { data: Record<string, string>; body: string } {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
@@ -26,154 +24,11 @@ function parseFrontmatter(raw: string): { data: Record<string, string>; body: st
   return { data, body: match[2] };
 }
 
-function parseCargoVersion(toml: string): string | null {
-  const pkgMatch = toml.match(/\[(?:workspace\.)?package\][\s\S]*?^\s*version\s*=\s*"([^"]+)"/m);
-  if (pkgMatch) return pkgMatch[1];
-  const fallback = toml.match(/^\s*version\s*=\s*"(\d+\.\d+\.\d+[^"]*)"/m);
-  return fallback ? fallback[1] : null;
-}
-
-async function readLocalText(filePath: string): Promise<string | null> {
-  try {
-    return await fs.readFile(filePath, "utf-8");
-  } catch {
-    return null;
-  }
-}
-
-async function fetchRemoteText(repo: string, ref: string, relPath: string): Promise<string | null> {
-  const cachePath = path.join(REMOTE_CACHE_DIR, `${repo.replace("/", "__")}@${ref}`, relPath);
-  const cached = await readLocalText(cachePath);
-  if (cached !== null) return cached;
-
-  const url = `https://raw.githubusercontent.com/${repo}/${ref}/${relPath}`;
-  const headers: Record<string, string> = { "user-agent": "supernsh-docs-loader" };
-  if (process.env.GITHUB_TOKEN) {
-    headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  }
-  try {
-    const res = await fetch(url, { headers });
-    if (!res.ok) return null;
-    const text = await res.text();
-    await fs.mkdir(path.dirname(cachePath), { recursive: true });
-    await fs.writeFile(cachePath, text, "utf-8");
-    return text;
-  } catch {
-    return null;
-  }
-}
-
-async function readRepoFile(lib: LibraryRegistryEntry, relPath: string): Promise<string | null> {
-  if (process.env.DOCS_SOURCE !== "remote") {
-    const localPath = path.join(SIBLING_ROOT, lib.localDir, relPath);
-    const local = await readLocalText(localPath);
-    if (local !== null) return local;
-  }
-  if (process.env.DOCS_ALLOW_REMOTE === "true" || process.env.CI === "true") {
-    return fetchRemoteText(lib.repo, lib.branch, relPath);
-  }
-  return null;
-}
-
-export async function loadLibraryVersion(lib: LibraryRegistryEntry): Promise<string> {
-  const cargo = await readRepoFile(lib, "Cargo.toml");
-  if (cargo) {
-    const parsed = parseCargoVersion(cargo);
-    if (parsed) return parsed;
-  }
-  return lib.version;
-}
-
-export async function loadLibraryManifest(
-  lib: LibraryRegistryEntry,
-): Promise<SiteDocsManifest | null> {
-  const raw = await readRepoFile(lib, "site-docs/docs.json");
-  if (!raw) return null;
-  const json: unknown = JSON.parse(raw);
-  const result = siteDocsManifestSchema.safeParse(json);
-  if (!result.success) {
-    throw new Error(`Invalid site-docs/docs.json in ${lib.repo}: ${result.error.message}`);
-  }
-  return result.data;
-}
-
-export function fallbackFeatures(lib: LibraryRegistryEntry): readonly LibraryFeature[] {
-  return [
-    {
-      title: `${lib.surface} contract`,
-      body: `One typed interface across ${lib.targets.join(", ")} with zero platform glue boilerplate.`,
-    },
-    {
-      title: "Memory test doubles",
-      body: `Import ${lib.name}/memory in unit tests to simulate platform state without real hardware.`,
-    },
-    {
-      title: "MIT licensed",
-      body: "Small, auditable crate surface designed to compose cleanly with the rest of SuperNSH.",
-    },
-  ];
-}
-
-export function fallbackExamples(lib: LibraryRegistryEntry): readonly LibraryCodeSample[] {
-  const ident = lib.slug.replace(/-/g, "_");
-  const crateIdent = lib.name.replace(/-/g, "_");
-  return [
-    {
-      label: "TSX",
-      file: `src/screens/${lib.slug}.tsx`,
-      lang: "typescript",
-      code: `import { Text, View } from "nsh";
-import * as ${ident} from "${lib.name}";
-
-export function Example() {
-  return (
-    <View>
-      <Text>${lib.name} ({Object.keys(${ident}).length} exports)</Text>
-    </View>
-  );
-}`,
-    },
-    {
-      label: "Rust",
-      file: `src/${ident}.rs`,
-      lang: "rust",
-      code: `use ${crateIdent} as module;
-
-pub fn check_ready() {
-    let _ = std::any::type_name_of_val(&module::check);
-}`,
-    },
-  ];
-}
-
-export async function loadLibraryExamples(
-  lib: LibraryRegistryEntry,
-  manifest: SiteDocsManifest | null,
-): Promise<readonly LibraryCodeSample[]> {
-  if (!manifest?.examples || manifest.examples.length === 0) {
-    return fallbackExamples(lib);
-  }
-  const resolved: LibraryCodeSample[] = [];
-  for (const ex of manifest.examples) {
-    const code = await readRepoFile(lib, `site-docs/${ex.file}`);
-    if (code === null) {
-      throw new Error(`Missing snippet site-docs/${ex.file} in ${lib.repo}`);
-    }
-    resolved.push({
-      label: ex.label,
-      file: ex.displayFile,
-      lang: ex.lang,
-      code: code.trimEnd(),
-    });
-  }
-  return resolved;
-}
-
 function stripLeadingH1(markdown: string): string {
   return markdown.replace(/^\s*#\s+[^\r\n]+\r?\n+/, "");
 }
 
-function rewriteRepoRelativeLinks(markdown: string, lib: LibraryRegistryEntry): string {
+function rewriteRepoRelativeLinks(markdown: string, lib: Library): string {
   return markdown.replace(
     /(!?\[[^\]]*\])\(([^)\s]+)\)/g,
     (match, label: string, rawTarget: string) => {
@@ -190,6 +45,7 @@ function rewriteRepoRelativeLinks(markdown: string, lib: LibraryRegistryEntry): 
 
 async function storeMarkdownEntry(
   ctx: LoaderContext,
+  entries: DataEntry[],
   opts: {
     id: string;
     library: string;
@@ -203,7 +59,7 @@ async function storeMarkdownEntry(
     lang: "rust" | "tsx" | "both";
     badge?: string;
     editUrl: string;
-    source: "site-docs" | "readme" | "synthetic";
+    source: "site-docs" | "readme";
     body: string;
   },
 ) {
@@ -225,7 +81,7 @@ async function storeMarkdownEntry(
       source: opts.source,
     },
   });
-  ctx.store.set({
+  entries.push({
     id: opts.id,
     data,
     body: opts.body,
@@ -236,8 +92,8 @@ async function storeMarkdownEntry(
 
 async function loadFromManifest(
   ctx: LoaderContext,
-  lib: LibraryRegistryEntry,
-  version: string,
+  entries: DataEntry[],
+  lib: Library,
   manifest: SiteDocsManifest,
 ) {
   let order = 0;
@@ -250,10 +106,10 @@ async function loadFromManifest(
       const { data: fm, body } = parseFrontmatter(raw);
       const lang = item.lang ?? "both";
       const badge = item.badge ?? (lang === "rust" ? "Rust" : lang === "tsx" ? "TSX" : undefined);
-      await storeMarkdownEntry(ctx, {
+      await storeMarkdownEntry(ctx, entries, {
         id: `${lib.slug}/${item.slug}`,
         library: lib.slug,
-        version,
+        version: lib.version,
         slug: item.slug,
         group: group.label,
         tab: group.tab,
@@ -271,19 +127,15 @@ async function loadFromManifest(
   }
 }
 
-async function loadFromReadmeFallback(
-  ctx: LoaderContext,
-  lib: LibraryRegistryEntry,
-  version: string,
-) {
+async function loadFromReadme(ctx: LoaderContext, entries: DataEntry[], lib: Library) {
   const readme = await readRepoFile(lib, "README.md");
-  const body = readme
-    ? rewriteRepoRelativeLinks(stripLeadingH1(readme), lib)
-    : `## Installation\n\n\`\`\`bash\n${lib.install}\n\`\`\`\n\n${lib.tagline}`;
-  await storeMarkdownEntry(ctx, {
+  if (readme === null) {
+    throw new Error(`${lib.repo} has neither site-docs/docs.json nor README.md`);
+  }
+  await storeMarkdownEntry(ctx, entries, {
     id: `${lib.slug}/overview`,
     library: lib.slug,
-    version,
+    version: lib.version,
     slug: "overview",
     group: "Getting Started",
     tab: "get-started",
@@ -292,27 +144,63 @@ async function loadFromReadmeFallback(
     summary: lib.tagline,
     lang: "both",
     editUrl: `https://github.com/${lib.repo}/blob/${lib.branch}/README.md`,
-    source: readme ? "readme" : "synthetic",
-    body,
+    source: "readme",
+    body: rewriteRepoRelativeLinks(stripLeadingH1(readme), lib),
   });
 }
 
+async function loadDocs(ctx: LoaderContext, fresh: boolean) {
+  const libraries = await loadLibraries({ fresh });
+  const perLibrary = await Promise.all(
+    libraries.map(async (lib) => {
+      const entries: DataEntry[] = [];
+      if (lib.manifest) await loadFromManifest(ctx, entries, lib, lib.manifest);
+      else await loadFromReadme(ctx, entries, lib);
+      return entries;
+    }),
+  );
+  ctx.store.clear();
+  for (const entry of perLibrary.flat()) ctx.store.set(entry);
+}
+
+function watchSiblings(ctx: LoaderContext) {
+  const { watcher } = ctx;
+  if (!watcher) return;
+  const root = siblingRoot();
+  const targets = libraryIdentities.flatMap((lib) =>
+    WATCHED_PATHS.map((entry) => path.join(root, lib.localDir, entry)),
+  );
+  const isWatched = (file: string) =>
+    targets.some((target) => file === target || file.startsWith(`${target}${path.sep}`));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let queue = Promise.resolve();
+  const reload = (file: string) => {
+    if (!isWatched(file)) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      queue = queue.then(async () => {
+        try {
+          await loadDocs(ctx, true);
+          ctx.logger.info("Reloaded library docs");
+        } catch (error) {
+          ctx.logger.error(error instanceof Error ? error.message : String(error));
+        }
+      });
+    }, RELOAD_DELAY_MILLISECONDS);
+  };
+  watcher.add(targets);
+  for (const event of ["add", "change", "unlink"] as const) watcher.on(event, reload);
+}
+
 export function libraryDocsLoader(): Loader {
+  let watching = false;
   return {
     name: "supernsh-multi-repo-docs-loader",
     async load(ctx) {
-      ctx.store.clear();
-      for (const lib of libraryRegistry) {
-        const siteDocsDir = path.join(SIBLING_ROOT, lib.localDir, "site-docs");
-        ctx.watcher?.add(siteDocsDir);
-        const version = await loadLibraryVersion(lib);
-        const manifest = await loadLibraryManifest(lib);
-        if (manifest) {
-          await loadFromManifest(ctx, lib, version, manifest);
-        } else {
-          await loadFromReadmeFallback(ctx, lib, version);
-        }
-      }
+      await loadDocs(ctx, Boolean(ctx.watcher));
+      if (watching) return;
+      watching = true;
+      watchSiblings(ctx);
     },
   };
 }
