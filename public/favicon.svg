@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-<g transform="translate(0 0) scale(0.0625)" fill="#0A0A0A" color="#0A0A0A"><path fill="#7258fa" d="M256 36L300.3 61.6L178 288L244 288L169.5 426L65.5 366L65.5 146Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="supernsh">
+<rect width="512" height="512" rx="116" fill="#15121f"/>
+<g transform="translate(56 56) scale(.78)">
+<path fill="#7258fa" d="M256 36L300.3 61.6L178 288L244 288L169.5 426L65.5 366L65.5 146Z"/>
 <path fill="#9a86ff" d="M256 36L300.3 61.6L178 288L65.5 146Z"/>
 <path fill="#dcdaea" d="M342.5 86L446.5 146L446.5 366L256 476L211.7 450.4L334 224L268 224Z"/>
-<path fill="#f5f3ff" d="M342.5 86L446.5 146L334 224L268 224Z"/></g>
+<path fill="#f5f3ff" d="M342.5 86L446.5 146L334 224L268 224Z"/>
+</g>
 </svg>
