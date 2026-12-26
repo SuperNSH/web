@@ -41,7 +41,65 @@ Why: they are inside the indexed article and their text showed up in search exce
 
 Send upstream: the same attribute in the Astro and Svelte post articles.
 
+## src/components/brand/components/copy-button.astro
+
+Changed:
+- The labelled button also carries `data-copied-label`, and the script falls back to any such label on the page.
+- The original `aria-label` is kept in the script and restored after the copied state. Before, a button without `data-copy-label` lost its name.
+- A visually hidden `role="status"` element announces the copy.
+
+Why: copying was silent for screen readers and could leave a button with an empty name.
+
+Send upstream: the same behaviour in the Astro and Svelte copy buttons.
+
+## src/components/brand/components/code-block.astro
+
+Changed:
+- Under `sm` the copy button sits on its own row above the code when there is no label bar.
+
+Why: the button column beside the code took a large share of a phone's width.
+
+Send upstream: the same layout in the Astro and Svelte code blocks.
+
+## src/components/brand/components/tab-strip.astro (short labels)
+
+Changed:
+- Route items take an optional `shortLabel`, shown under `sm`. `label` stays the accessible name.
+
+Why: five library tabs did not fit on a phone.
+
+Send upstream: `shortLabel` in `TabStripItem` in brand-core, for all drivers and both frameworks.
+
+## src/components/brand/components/rail.astro
+
+Changed:
+- A `route` rail renders `data-rail-driver="static"`, so `bindRail` does not call `scrollIntoView`. The server markup is unchanged. `src/components/supernsh-docs-shell.astro` scrolls the sidebar itself.
+
+Why: brand-core `dist/rail.js:187` calls `scrollIntoView` on the current sidebar item. That moves the browser's Tab start point, so the first Tab on a desktop docs page skipped "Skip to content" and the header.
+
+Send upstream: in `bindRail`, set the scroll container's `scrollTop` only when the current item is out of view. Then this change can go.
+
+## src/components/brand/blocks/content/docs-search.astro (status line)
+
+Changed:
+- The footer status is visually hidden while the list is empty.
+
+Why: "Nothing matches" showed twice. The status stays the live region.
+
+Send upstream: the same in the Astro and Svelte search dialogs.
+
+## src/components/brand/blocks/sections/commitment-cards.astro
+
+Changed:
+- The card number is `text-foreground/85`, up from `/75`.
+
+Why: on the accent card the number was 4.19:1 in light mode.
+
+Send upstream: the same in both frameworks.
+
 ## Not changed here, worth raising upstream
+
+- `--orange-ink` equals `--orange`, which is 2.61:1 on the light background. It needs a darker light-mode value. The app uses the `yellow` tone for tool libraries instead.
 
 - Under 360px the header needs tighter action spacing. The app does this through `rowClass` with a child selector in `src/layouts/Site.astro`, which depends on the markup of `nav-bar-actions.astro`.
 - A hero with `data-under-nav` only pulls up by `--nav-h`. The app extends this in `src/styles/app.css` for its second bar.
