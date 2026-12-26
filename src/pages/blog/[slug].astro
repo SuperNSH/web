@@ -1,0 +1,64 @@
+---
+import Site from "#src/layouts/Site.astro";
+import PostArticle from "#brand/blocks/content/post-article.astro";
+import CodeBlock from "#brand/components/code-block.astro";
+import site from "#src/site";
+import { blogPosts, type BlogPostEntry } from "#src/lib/blog";
+
+export function getStaticPaths() {
+  return blogPosts.map((post) => ({
+    params: { slug: post.slug },
+    props: { post },
+  }));
+}
+
+interface Props {
+  post: BlogPostEntry;
+}
+
+const { post } = Astro.props;
+const idx = blogPosts.findIndex((entry) => entry.slug === post.slug);
+const prevPost = idx > 0 ? blogPosts[idx - 1] : undefined;
+const nextPost = idx >= 0 && idx < blogPosts.length - 1 ? blogPosts[idx + 1] : undefined;
+const toc = post.sections.map((section) => ({
+  id: section.id,
+  label: section.heading,
+  depth: 2 as const,
+}));
+const postUrl = new URL(post.href ?? `/blog/${post.slug}/`, site.url).href;
+---
+
+<Site
+  head={{
+    title: `${post.title} · Blog · SuperNSH`,
+    description: post.summary ?? post.title,
+    type: "article",
+  }}
+>
+  <PostArticle
+    post={post}
+    url={postUrl}
+    toc={toc}
+    back={{ label: "All posts", href: "/blog/" }}
+    prev={prevPost && prevPost.href ? { title: prevPost.title, href: prevPost.href } : undefined}
+    next={nextPost && nextPost.href ? { title: nextPost.title, href: nextPost.href } : undefined}
+  >
+    <div class="flex flex-col gap-8">
+      {
+        post.sections.map((section) => (
+          <section id={section.id} class="flex scroll-mt-24 flex-col gap-4">
+            <h2 class="font-heading text-section font-semibold text-foreground">
+              {section.heading}
+            </h2>
+            {section.paragraphs.map((paragraph) => (
+              <p class="text-body text-foreground/90">{paragraph}</p>
+            ))}
+            {section.code && (
+              <CodeBlock code={section.code.code} lang={section.code.lang} copy={true} />
+            )}
+          </section>
+        ))
+      }
+    </div>
+  </PostArticle>
+</Site>

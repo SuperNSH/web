@@ -1,0 +1,56 @@
+---
+import CodeLines from "#brand/components/code-lines.astro";
+import CopyRow from "#brand/components/copy-row.astro";
+import ProductWindow from "#brand/components/product-window.astro";
+import TabStrip from "#brand/components/tab-strip.astro";
+import { hyperCodeTabs, hyperCopy } from "#src/lib/hyper";
+
+interface Props {
+  label?: string;
+  class?: string;
+}
+
+const { label = hyperCopy.codeTitle, class: className } = Astro.props;
+---
+
+<div class:list={["mx-auto w-full max-w-[56rem]", className]}>
+  <TabStrip
+    variant="segmented"
+    driver="panel"
+    label={label}
+    value={hyperCodeTabs[0].value}
+    items={hyperCodeTabs.map((t) => ({ value: t.value, label: t.label }))}
+    class="w-full items-center [&>[role=tablist]]:frost [&>[role=tablist]]:border-foreground/15 [&>[role=tablist]]:[--frost-fill:72%] [&>[role=tabpanel]]:w-full"
+  >
+    <div slot="panel-query" class="flex w-full flex-col items-center gap-4">
+      <ProductWindow panel={false} title={hyperCodeTabs[0].file} class="w-full text-start [&>[data-slot=glass]]:[--frost-fill:66%]">
+        <CodeLines code={hyperCodeTabs[0].code} lang={hyperCodeTabs[0].lang} />
+      </ProductWindow>
+      <CopyRow value={hyperCodeTabs[0].install} kind="command" size="control" width="wide" copy="icon" class="max-w-[30rem] frost border-foreground/15 text-start [--frost-fill:72%]" />
+    </div>
+    <div slot="panel-widgets" class="flex w-full flex-col items-center gap-4">
+      <ProductWindow panel={false} title={hyperCodeTabs[1].file} class="w-full text-start [&>[data-slot=glass]]:[--frost-fill:66%]">
+        <CodeLines code={hyperCodeTabs[1].code} lang={hyperCodeTabs[1].lang} />
+      </ProductWindow>
+      <CopyRow value={hyperCodeTabs[1].install} kind="command" size="control" width="wide" copy="icon" class="max-w-[30rem] frost border-foreground/15 text-start [--frost-fill:72%]" />
+    </div>
+    <div slot="panel-auth" class="flex w-full flex-col items-center gap-4">
+      <ProductWindow panel={false} title={hyperCodeTabs[2].file} class="w-full text-start [&>[data-slot=glass]]:[--frost-fill:66%]">
+        <CodeLines code={hyperCodeTabs[2].code} lang={hyperCodeTabs[2].lang} />
+      </ProductWindow>
+      <CopyRow value={hyperCodeTabs[2].install} kind="command" size="control" width="wide" copy="icon" class="max-w-[30rem] frost border-foreground/15 text-start [--frost-fill:72%]" />
+    </div>
+    <div slot="panel-biometrics" class="flex w-full flex-col items-center gap-4">
+      <ProductWindow panel={false} title={hyperCodeTabs[3].file} class="w-full text-start [&>[data-slot=glass]]:[--frost-fill:66%]">
+        <CodeLines code={hyperCodeTabs[3].code} lang={hyperCodeTabs[3].lang} />
+      </ProductWindow>
+      <CopyRow value={hyperCodeTabs[3].install} kind="command" size="control" width="wide" copy="icon" class="max-w-[30rem] frost border-foreground/15 text-start [--frost-fill:72%]" />
+    </div>
+    <div slot="panel-webgpu" class="flex w-full flex-col items-center gap-4">
+      <ProductWindow panel={false} title={hyperCodeTabs[4].file} class="w-full text-start [&>[data-slot=glass]]:[--frost-fill:66%]">
+        <CodeLines code={hyperCodeTabs[4].code} lang={hyperCodeTabs[4].lang} />
+      </ProductWindow>
+      <CopyRow value={hyperCodeTabs[4].install} kind="command" size="control" width="wide" copy="icon" class="max-w-[30rem] frost border-foreground/15 text-start [--frost-fill:72%]" />
+    </div>
+  </TabStrip>
+</div>

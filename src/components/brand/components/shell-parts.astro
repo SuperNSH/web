@@ -1,0 +1,18 @@
+---
+import { highlightShell, type ShellPart } from "./highlight-shell";
+
+interface Props {
+  command: string;
+}
+
+const { command } = Astro.props;
+
+const parts: ShellPart[] = highlightShell(command);
+const toneClass: Record<string, string> = {
+  function: "text-(--code-token-function)",
+  string: "text-(--code-token-string)",
+  keyword: "text-(--code-token-keyword) whitespace-nowrap",
+};
+---
+
+{parts.map((part) => part.tone ? <span class={toneClass[part.tone]}>{part.text}</span> : part.text)}

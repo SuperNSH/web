@@ -1,0 +1,32 @@
+---
+import Site from "#src/layouts/Site.astro";
+import NotFoundPage from "#brand/blocks/content/not-found-page.astro";
+import siteConfig from "#src/site";
+import { brandkit_pages_head_not_found_description } from "$paraglide/messages/brandkit_pages_head_not_found_description.js";
+import { brandkit_pages_head_title } from "$paraglide/messages/brandkit_pages_head_title.js";
+import { brandkit_pages_not_found_hint } from "$paraglide/messages/brandkit_pages_not_found_hint.js";
+import { brandkit_pages_not_found_home_label } from "$paraglide/messages/brandkit_pages_not_found_home_label.js";
+import { brandkit_pages_not_found_lede } from "$paraglide/messages/brandkit_pages_not_found_lede.js";
+import { brandkit_pages_not_found_title } from "$paraglide/messages/brandkit_pages_not_found_title.js";
+
+const page = {
+  title: brandkit_pages_not_found_title(),
+  lede: brandkit_pages_not_found_lede(),
+  status: "404",
+  hint: brandkit_pages_not_found_hint(),
+  home: {
+    label: brandkit_pages_not_found_home_label(),
+    href: "/",
+  },
+};
+---
+
+<Site
+  head={{
+    title: brandkit_pages_head_title({ page: page.title, siteName: siteConfig.name }),
+    description: brandkit_pages_head_not_found_description({ siteName: siteConfig.name }),
+    image: siteConfig.og.image,
+  }}
+>
+  <NotFoundPage data={page} />
+</Site>

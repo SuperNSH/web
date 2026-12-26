@@ -1,0 +1,30 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { FaqSectionProps } from "@hmziqrs/brand-core/props";
+import Section from "./section.astro";
+import SectionHead from "#brand/blocks/sections/section-head.astro";
+import Questions from "#brand/components/questions.astro";
+import Question from "#brand/components/question.astro";
+
+interface Props extends FaqSectionProps, Omit<HTMLAttributes<"section">, keyof FaqSectionProps | "class" | "title"> {
+  class?: string;
+}
+
+const { faq, class: className, ...rest } = Astro.props;
+const answers = Astro.slots.has("default") ? await Promise.all(faq.items.map((item) => Astro.slots.render("default", [item]))) : undefined;
+---
+
+<Section {...rest} data-slot="faq-section" class={className}>
+  <div class="flex flex-col gap-12">
+    <SectionHead title={faq.title} lede={faq.lede} />
+    <Questions>
+      {
+        faq.items.map((item, i) => (
+          <Question number={i + 1} open={i === 0} question={item.q}>
+            {answers !== undefined ? <Fragment set:html={answers[i]} /> : <p class="text-sm text-foreground/85">{item.a}</p>}
+          </Question>
+        ))
+      }
+    </Questions>
+  </div>
+</Section>

@@ -1,0 +1,44 @@
+---
+import { ArrowUpRight } from "@lucide/astro";
+import OutlineCard from "#brand/blocks/site/outline-card.astro";
+import PostContents from "#brand/blocks/content/post-contents.astro";
+import Tag from "#brand/components/tag.astro";
+import type { TocItem } from "@hmziqrs/brand-core/vocabulary";
+import { rightRailPartners } from "#src/lib/library-registry";
+
+interface Props {
+  toc: readonly TocItem[];
+}
+
+const { toc } = Astro.props;
+---
+
+<div class="flex flex-col gap-6">
+  {toc.length > 0 && <PostContents items={toc} variant="rail" class="lg:static" />}
+
+  <div class:list={["flex flex-col gap-3", toc.length > 0 && "border-t border-border pt-6"]}>
+    <div class="flex items-center justify-between text-xs font-medium text-muted-foreground">
+      <span>Partners</span>
+      <a href="/community/" class="transition-colors hover:text-foreground">Become a partner</a>
+    </div>
+    {
+      rightRailPartners.map((partner) => (
+        <OutlineCard
+          href={partner.href}
+          class="flex flex-col gap-2 p-4 text-start"
+          {...(partner.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        >
+          <div class="flex items-center justify-between gap-2">
+            <Tag variant="outline">{partner.label}</Tag>
+            {partner.external && (
+              <ArrowUpRight class="size-4 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />
+            )}
+          </div>
+          <p class="text-sm font-semibold text-foreground">{partner.title}</p>
+          <p class="text-xs text-muted-foreground">{partner.body}</p>
+          <span class="text-xs font-medium text-primary">{partner.cta}</span>
+        </OutlineCard>
+      ))
+    }
+  </div>
+</div>

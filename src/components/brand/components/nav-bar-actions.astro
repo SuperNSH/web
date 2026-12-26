@@ -1,0 +1,104 @@
+---
+import { Menu, X } from "@lucide/astro";
+import { siGithub } from "@hmziqrs/brand-core/brand-icons";
+import type { Link, NavCta } from "@hmziqrs/brand-core/vocabulary";
+import type { NavBarLabels } from "@hmziqrs/brand-core/props";
+import { container, focusRing } from "@hmziqrs/brand-core/recipes";
+import { cn } from "#brand/brand-utils.ts";
+import { brandkit_common_menu } from "$paraglide/messages/brandkit_common_menu.js";
+import { brandkit_kit_nav_github } from "$paraglide/messages/brandkit_kit_nav_github.js";
+import { button } from "#brand/starwind/button/variants.ts";
+import { Button } from "#brand/starwind/button/index.ts";
+import BrandIcon from "./brand-icon.astro";
+import ThemeToggle from "./theme-toggle.astro";
+import type { MenuItem } from "./nav-bar-menu.astro";
+
+interface Props {
+  links: readonly MenuItem[];
+  cta?: NavCta;
+  secondary?: Link;
+  github?: string;
+  toggle?: boolean;
+  pill?: boolean;
+  size?: "default" | "wide";
+  labels?: Partial<NavBarLabels>;
+}
+
+const { links, cta, secondary, github, toggle = true, pill = false, size = "wide", labels } = Astro.props;
+const menuLabel = labels?.menu ?? brandkit_common_menu();
+const githubLabel = labels?.github ?? brandkit_kit_nav_github();
+const on = cta?.on ?? "both";
+const ctaDesktop = cta && on !== "phone" ? cta : undefined;
+const ctaPhone = cta && on !== "desktop" ? cta : undefined;
+const hasMenu = Astro.slots.has("menu");
+const row = cn("rounded-control px-2 py-2 text-sm text-muted-foreground transition-colors hover:bg-foreground/8 hover:text-foreground aria-[current=page]:text-foreground motion-reduce:transition-none", focusRing);
+---
+
+<div class="ms-auto flex items-center gap-2 @5xl:ms-0">
+  <slot name="end" />
+  {
+    github && (
+      <Button href={github} variant="outline" size="sm" class={cn("hidden @min-[72rem]:inline-flex", pill && "rounded-full")}>
+        <BrandIcon icon={siGithub} class="size-4" />
+        {githubLabel}
+      </Button>
+    )
+  }
+  {secondary && <Button href={secondary.href} variant="ghost" size="sm" data-nav-aura class="hidden @min-[72rem]:inline-flex">{secondary.label}</Button>}
+  {ctaDesktop && <Button href={ctaDesktop.href} size="sm" class={cn("hidden @min-[48rem]:inline-flex", pill && "rounded-full")}>{ctaDesktop.label}</Button>}
+  {toggle && <ThemeToggle data-nav-aura />}
+  <details data-nav-bar-phone class="group @5xl:hidden">
+    <summary aria-label={menuLabel} data-nav-aura class={button({ variant: "ghost", size: "icon", class: "cursor-pointer list-none [&::-webkit-details-marker]:hidden" })}>
+      <Menu class="lucide size-5 group-open:hidden" aria-hidden="true" />
+      <X class="lucide hidden size-5 group-open:block" aria-hidden="true" />
+    </summary>
+    <div
+      data-slot="nav-bar-phone"
+      class={cn(
+        "absolute inset-x-0 top-full hidden overflow-y-auto bg-background text-foreground group-open:block",
+        pill ? "mt-2 max-h-[calc(100dvh-6.5rem)] rounded-card border" : "max-h-[calc(100dvh-3.5rem)] border-b",
+      )}
+    >
+      <div class={cn("mx-auto w-full px-6", !pill && container[size])}>
+        <nav aria-label={menuLabel} class="-mx-2 flex flex-col gap-6 py-6">
+          {
+            links.map((link) =>
+              link.children?.length ? (
+                <div class="flex flex-col gap-1">
+                  <p class="px-2 text-xs font-medium text-muted-foreground">{link.label}</p>
+                  {link.children.map((child) => (
+                    <a href={child.href} data-nav-bar-link aria-current={child.current ? "page" : undefined} class={row}>
+                      <span class="block">{child.label}</span>
+                      {child.description && <span class="mt-1 block text-xs text-muted-foreground">{child.description}</span>}
+                    </a>
+                  ))}
+                </div>
+              ) : link.href ? (
+                <a href={link.href} data-nav-bar-link aria-current={link.current ? "page" : undefined} class={row}>
+                  {link.label}
+                </a>
+              ) : null,
+            )
+          }
+          {
+            github && (
+              <a href={github} data-nav-bar-link class={cn(row, "flex items-center gap-2")}>
+                <BrandIcon icon={siGithub} class="size-4" />
+                {githubLabel}
+              </a>
+            )
+          }
+          {hasMenu && <slot name="menu" />}
+        </nav>
+        {
+          (ctaPhone || secondary) && (
+            <div class="flex flex-col gap-2 border-t py-6">
+              {secondary && <Button href={secondary.href} variant="outline" class="w-full">{secondary.label}</Button>}
+              {ctaPhone && <Button href={ctaPhone.href} class="w-full">{ctaPhone.label}</Button>}
+            </div>
+          )
+        }
+      </div>
+    </div>
+  </details>
+</div>

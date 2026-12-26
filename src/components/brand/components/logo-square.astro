@@ -1,0 +1,17 @@
+---
+import { styleText } from "#brand/brand-utils.ts";
+import type { LogoColor, LogoLook } from "@hmziqrs/brand-core/logo";
+import { squareStyle } from "./logo-style";
+
+interface Props {
+  look: LogoLook;
+  size: number;
+  color: LogoColor;
+}
+
+const { look, size, color } = Astro.props;
+
+const style = squareStyle(look, size, color);
+---
+
+{style && <i aria-hidden="true" data-part="square" data-move={look.squareMove === "still" ? undefined : look.squareMove} style={styleText(style)}></i>}

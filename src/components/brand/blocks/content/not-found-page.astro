@@ -1,0 +1,79 @@
+---
+import * as recipes from "@hmziqrs/brand-core/recipes";
+import type { NotFoundPageProps } from "@hmziqrs/brand-core/props";
+import { applyTrailingSlash } from "@hmziqrs/brand-core/paths";
+import { cn } from "#brand/brand-utils.ts";
+import { site } from "#brand/site.ts";
+import type { Root } from "#brand/types.ts";
+import { brandkit_kit_not_found_next } from "$paraglide/messages/brandkit_kit_not_found_next.js";
+import Section from "#brand/blocks/site/section.astro";
+import PageIntro from "#brand/blocks/site/page-intro.astro";
+import DotName from "#brand/components/dot-name.astro";
+import Rings from "#brand/components/rings.astro";
+import PictureCard from "#brand/components/picture-card.astro";
+import InlineCode from "#brand/components/inline-code.astro";
+import PagerLink from "#brand/components/pager-link.astro";
+
+type Props = Root<"div", NotFoundPageProps>;
+
+const { data, art = "dots", seed = site.id, labels, class: className, ...rest } = Astro.props;
+
+const slashed = (href: string) => applyTrailingSlash(href, site.trailingSlash);
+const status = data.status ?? "404";
+const pages = data.next?.pages ?? [];
+const next = data.next && (data.next.title || pages.length) ? data.next : undefined;
+const actions = Boolean(data.home || data.docs);
+const rings = art === "rings";
+const nextTitle = labels?.next ?? brandkit_kit_not_found_next();
+---
+
+<div {...rest} data-slot="not-found-page" class={cn("flex flex-col gap-16 md:gap-24", className)}>
+  <Section data-pointer-host class="relative">
+    <div class={cn("grid grid-cols-1 items-center gap-x-16 gap-y-12 md:min-h-[min(60svh,620px)]", art && "lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]")}>
+      <PageIntro title={data.title} lede={data.lede}>
+        {
+          actions && (
+            <Fragment slot="actions">
+              {data.home && <PagerLink href={slashed(data.home.href)} kind="prev" label={data.home.label} class="h-10 gap-2 rounded-button bg-primary px-6 font-medium text-primary-foreground hover:bg-primary/80 hover:text-primary-foreground" />}
+              {data.docs && <PagerLink href={slashed(data.docs.href)} kind="next" label={data.docs.label} class={data.home ? "h-10 gap-2 rounded-button border px-6 font-medium text-foreground hover:bg-muted" : "h-10 gap-2 rounded-button bg-primary px-6 font-medium text-primary-foreground hover:bg-primary/80 hover:text-primary-foreground"} />}
+            </Fragment>
+          )
+        }
+        {(!art || rings) && data.hint && <p class={recipes.type.small}>{data.hint}</p>}
+      </PageIntro>
+      {
+        art && (
+          <div data-slot="not-found-art" class={cn("min-w-0", rings && "hidden lg:block")}>
+            {art === "dots" ? (
+              <DotName word={status} label={`${status}, ${data.title}`} class="mx-auto w-[min(100%,620px)] cursor-crosshair" />
+            ) : (
+              <Rings seed={seed} class="mx-auto w-[min(100%,520px)]" />
+            )}
+            {!rings && data.hint && <p class={cn("relative -mt-[10%] text-center", recipes.type.small)}>{data.hint}</p>}
+          </div>
+        )
+      }
+    </div>
+  </Section>
+
+  {
+    next && (
+      <Section title={next.title ?? nextTitle} rule>
+        {(next.command || next.line) && (
+          <p slot="aside" class={cn(recipes.type.lede, "max-w-[34rem]")}>
+            {next.command && <InlineCode>{next.command}</InlineCode>} {next.line ?? ""}
+          </p>
+        )}
+        {pages.length > 0 && (
+          <ul class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {pages.map((p) => (
+              <li class="flex min-w-0">
+                <PictureCard title={p.title} summary={p.dek} meta={p.meta} href={slashed(p.href)} as="h3" class="w-full" />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    )
+  }
+</div>

@@ -1,0 +1,46 @@
+@plugin "@tailwindcss/forms";
+
+@custom-variant data-active {
+  &:where([data-state="active"]),
+  &:where([data-active]:not([data-active="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]) {
+    @slot;
+  }
+}
+
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]) {
+    @slot;
+  }
+}
+
+@theme inline {
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-error: var(--error);
+  --color-error-foreground: var(--error-foreground);
+  --color-outline: var(--outline);
+  --color-sidebar-outline: var(--sidebar-outline);
+}
+
+:root,
+.light,
+.dark,
+[data-variant="glass-dark"] {
+  --error: var(--destructive);
+  --outline: var(--ring);
+  --sidebar-outline: var(--sidebar-ring);
+  --error-foreground: var(--background);
+  --success-foreground: var(--background);
+  --warning-foreground: var(--background);
+  --info-foreground: var(--background);
+}

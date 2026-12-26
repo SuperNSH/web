@@ -1,0 +1,245 @@
+---
+import { getCollection } from "astro:content";
+import { ArrowRight, BookOpen, Code, Compass, FileCode } from "@lucide/astro";
+import { siGithub } from "simple-icons";
+import Site from "#src/layouts/Site.astro";
+import HeroShell from "#brand/blocks/site/hero-shell.astro";
+import Section from "#brand/blocks/site/section.astro";
+import OutlineCard from "#brand/blocks/site/outline-card.astro";
+import CommitmentCards from "#brand/blocks/sections/commitment-cards.astro";
+import DocsSearch from "#brand/blocks/content/docs-search.astro";
+import BrandIcon from "#brand/components/brand-icon.astro";
+import CodeBlock from "#brand/components/code-block.astro";
+import CodeLines from "#brand/components/code-lines.astro";
+import CopyRow from "#brand/components/copy-row.astro";
+import IconTile from "#brand/components/icon-tile.astro";
+import ProductWindow from "#brand/components/product-window.astro";
+import RingField from "#brand/components/ring-field.astro";
+import ShaderMaterial from "#brand/components/shader-material.astro";
+import Tag from "#brand/components/tag.astro";
+import { Button } from "#brand/starwind/button/index.ts";
+import LibrarySubNav from "#src/components/library-sub-nav.astro";
+import { buildSearchItems, docsForLibrary } from "#src/lib/docs-helpers";
+import {
+  fallbackFeatures,
+  loadLibraryExamples,
+  loadLibraryManifest,
+  loadLibraryVersion,
+} from "#src/lib/docs-loader";
+import {
+  libraryDocHref,
+  libraryRegistry,
+  libraryRepoUrl,
+  type LibraryRegistryEntry,
+} from "#src/lib/library-registry";
+
+export async function getStaticPaths() {
+  const allDocs = await getCollection("libraryDocs");
+  const searchItems = buildSearchItems(allDocs);
+  return Promise.all(
+    libraryRegistry.map(async (lib) => {
+      const [manifest, version] = await Promise.all([
+        loadLibraryManifest(lib),
+        loadLibraryVersion(lib),
+      ]);
+      const examples = await loadLibraryExamples(lib, manifest);
+      const libDocs = docsForLibrary(allDocs, lib.slug);
+      return {
+        params: { library: lib.slug },
+        props: { lib, manifest, version, examples, libDocs, searchItems },
+      };
+    }),
+  );
+}
+
+interface Props {
+  lib: LibraryRegistryEntry;
+  manifest: Awaited<ReturnType<typeof loadLibraryManifest>>;
+  version: string;
+  examples: Awaited<ReturnType<typeof loadLibraryExamples>>;
+  libDocs: ReturnType<typeof docsForLibrary>;
+  searchItems: ReturnType<typeof buildSearchItems>;
+}
+
+const { lib, manifest, version, examples, libDocs, searchItems } = Astro.props;
+const features = manifest?.features ?? fallbackFeatures(lib);
+const tagline = manifest?.tagline ?? lib.tagline;
+const surface = manifest?.surface ?? lib.surface;
+const targets = manifest?.targets ?? lib.targets;
+const installCommand = manifest?.install.tsx ?? manifest?.install.rust ?? lib.install;
+const repoUrl = libraryRepoUrl(lib);
+
+const overviewDoc = libDocs[0];
+const overviewHref = libraryDocHref(lib.slug, overviewDoc?.data.slug ?? "overview");
+const guideDoc = libDocs.find((d) => d.data.tab === "guides") ?? overviewDoc;
+const exampleDoc = libDocs.find((d) => d.data.tab === "examples") ?? overviewDoc;
+const apiDoc = libDocs.find((d) => d.data.tab === "api") ?? overviewDoc;
+
+const commitmentItems = features.slice(0, 3).map((item, idx) => ({
+  n: String(idx + 1).padStart(2, "0"),
+  title: item.title,
+  body: item.body,
+}));
+
+const quickLinks = [
+  {
+    title: "Getting Started",
+    body: `Install ${lib.name} and configure your Native Shell workspace.`,
+    href: overviewHref,
+    icon: BookOpen,
+  },
+  {
+    title: "Guides",
+    body: `Architecture patterns, platform setup, and testing doubles for ${lib.shortName}.`,
+    href: libraryDocHref(lib.slug, guideDoc?.data.slug ?? "overview"),
+    icon: Compass,
+  },
+  {
+    title: "Examples",
+    body: `Complete Rust and TSX snippets ready to run in Native Shell.`,
+    href: libraryDocHref(lib.slug, exampleDoc?.data.slug ?? "overview"),
+    icon: Code,
+  },
+  {
+    title: "API Reference",
+    body: `Full Rust crate and TSX module exports for v${version}.`,
+    href: libraryDocHref(lib.slug, apiDoc?.data.slug ?? "overview"),
+    icon: FileCode,
+  },
+];
+---
+
+<Site
+  head={{
+    title: `${lib.name} · SuperNSH`,
+    description: tagline,
+  }}
+>
+  <DocsSearch slot="nav-end" items={searchItems} hotkey slash />
+
+  <HeroShell
+    align="start"
+    asideSize="wide"
+    scrim="reading"
+    class="dark border-b border-border py-16 lg:py-24"
+  >
+    <Fragment slot="stage">
+      <ShaderMaterial
+        preset="optical-field"
+        rendering="image"
+        animated={false}
+        controls={false}
+        class="absolute inset-0"
+      />
+    </Fragment>
+
+    <h1 slot="heading" class="hero-copy-shadow font-heading text-display font-semibold text-foreground">
+      {lib.name}
+    </h1>
+
+    <p slot="lede" class="hero-copy-shadow max-w-[36rem] text-lede text-foreground/85">
+      {tagline}
+    </p>
+
+    <div slot="actions" class="flex flex-wrap items-center gap-3">
+      <Button href={overviewHref} size="lg">
+        Get started<ArrowRight data-icon="inline-end" />
+      </Button>
+      <Button href={repoUrl} size="lg" variant="outline" target="_blank" rel="noopener noreferrer" class="frost border-foreground/20 [--frost-fill:72%]">
+        <BrandIcon icon={siGithub} data-icon="inline-start" />GitHub
+      </Button>
+    </div>
+
+    <div slot="note" class="flex w-full flex-col gap-4">
+      <CopyRow
+        value={installCommand}
+        kind="command"
+        size="control"
+        width="wide"
+        copy="icon"
+        class="max-w-[30rem] frost border-foreground/20 text-start [--frost-fill:76%]"
+      />
+      <div class="flex flex-wrap items-center gap-2">
+        <Tag tone={lib.tone} variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">v{version}</Tag>
+        <Tag variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">{surface}</Tag>
+        {targets.map((target) => (
+          <Tag variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">{target}</Tag>
+        ))}
+      </div>
+    </div>
+
+    <div slot="aside" class="w-full">
+      <ProductWindow
+        panel={false}
+        title={examples[0].file}
+        class="w-full text-start [&>[data-slot=glass]]:[--frost-fill:72%]"
+      >
+        <CodeLines code={examples[0].code} lang={examples[0].lang} />
+      </ProductWindow>
+    </div>
+  </HeroShell>
+
+  <LibrarySubNav lib={lib} version={version} docs={libDocs} activeTab="home" />
+
+  <div class="relative isolate overflow-hidden">
+    <RingField class="bottom-auto h-[42rem]" />
+    <Section title="One contract in Rust and TSX" pad="section">
+      <CodeBlock
+        files={examples.map((sample) => ({
+          label: `${sample.label} · ${sample.file}`,
+          lang: sample.lang,
+          code: sample.code,
+        }))}
+        copy={true}
+        langChip={true}
+      />
+    </Section>
+  </div>
+
+  <CommitmentCards
+    data={{
+      title: `Why ${lib.name}`,
+      seed: lib.slug,
+      items: commitmentItems,
+    }}
+    accent={true}
+    numbered={true}
+  />
+
+  <Section title="Explore the documentation" pad="section">
+    <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        quickLinks.map((item) => {
+          const Icon = item.icon;
+          return (
+            <OutlineCard href={item.href} class="flex flex-col justify-between gap-4 p-6 text-start">
+              <div class="flex flex-col gap-3">
+                <IconTile class="size-8 rounded-control">
+                  <Icon class="size-4" aria-hidden="true" />
+                </IconTile>
+                <div class="flex flex-col gap-1">
+                  <span class="font-heading text-base font-semibold text-foreground">{item.title}</span>
+                  <span class="text-sm text-muted-foreground">{item.body}</span>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                Open<ArrowRight class="size-4" aria-hidden="true" />
+              </span>
+            </OutlineCard>
+          );
+        })
+      }
+    </div>
+  </Section>
+
+  <Section band="orange" title={`Start building with ${lib.name}.`} layout="center" pad="section">
+    <div class="flex flex-wrap justify-center gap-3">
+      <Button href={overviewHref} size="lg">
+        Read the docs<ArrowRight data-icon="inline-end" />
+      </Button>
+      <Button href="/libraries/" size="lg" variant="outline">
+        Browse all libraries
+      </Button>
+    </div>
+  </Section>
+</Site>

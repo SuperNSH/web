@@ -1,0 +1,58 @@
+---
+import { lineArt, lineArtStroke } from "@hmziqrs/brand-core/motion/line-art";
+import type { LineArtProps } from "@hmziqrs/brand-core/props";
+import { cn } from "#brand/brand-utils.ts";
+
+interface Props extends LineArtProps {
+  class?: string;
+}
+
+const { kind, fit = false, held = false, class: className, ...rest} = Astro.props;
+const shapes = lineArt(kind, { x: 0.5, y: 0.5, on: held, still: false });
+---
+
+<svg
+  data-slot="line-art"
+  data-kind={kind}
+  data-fit={fit ? "" : undefined}
+  data-held={held ? "" : undefined}
+  viewBox="0 0 320 200"
+  class={cn("absolute inset-0 h-full w-full", className)}
+  aria-hidden="true"
+  fill="none"
+  {...lineArtStroke(kind)} {...rest}>
+  {
+    shapes.map((s) => {
+      const Shape = s.tag;
+      return <Shape {...s.attrs} class={s.class} style={s.style} />;
+    })
+  }
+</svg>
+
+<script>
+  import { reducedMotion } from "@hmziqrs/brand-core/motion/canvas";
+  import { followLineArt, lineArt, type LineArtKind } from "@hmziqrs/brand-core/motion/line-art";
+  import { mountEach } from "@hmziqrs/brand-core/page";
+
+  function paint(svg: SVGSVGElement, x: number, y: number, on: boolean, still: boolean) {
+    const shapes = lineArt(svg.dataset.kind as LineArtKind, { x, y, on, still });
+    const els = svg.children;
+    shapes.forEach((s, i) => {
+      const el = els[i];
+      if (!el) return;
+      for (const [k, v] of Object.entries(s.attrs)) {
+        if (v === undefined) el.removeAttribute(k);
+        else if (el.getAttribute(k) !== String(v)) el.setAttribute(k, String(v));
+      }
+      if (s.class !== undefined && el.getAttribute("class") !== s.class) el.setAttribute("class", s.class);
+      if (s.style !== undefined && el.getAttribute("style") !== s.style) el.setAttribute("style", s.style);
+    });
+  }
+
+  mountEach<SVGSVGElement>("svg[data-slot='line-art']", (svg) => {
+    const still = reducedMotion();
+    const held = svg.dataset.held !== undefined;
+    if (still) paint(svg, 0.5, 0.5, false, true);
+    return followLineArt(svg, (x, y, on) => paint(svg, x, y, on || held, still), { fit: svg.dataset.fit !== undefined });
+  }, { skipIslands: true });
+</script>

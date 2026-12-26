@@ -1,0 +1,25 @@
+---
+import type { Root } from "#brand/types.ts";
+import type { ReleaseTimelineProps } from "@hmziqrs/brand-core/props";
+import Timeline from "#brand/components/timeline.astro";
+import PastReleases from "./past-releases.astro";
+
+type Props = Root<"ol", ReleaseTimelineProps>;
+
+const { releases, skip = 0, latest, class: className, ...rest } = Astro.props;
+
+const list = releases.slice(skip);
+const custom = Astro.slots.has("default");
+const bodies = custom ? await Promise.all(list.map((release, i) => Astro.slots.render("default", [release, i]))) : [];
+const flags = list.map((release) => release.v === latest);
+---
+
+<Timeline {...rest} items={list} current={(_, i) => Boolean(flags[i])} data-slot="release-timeline" class={className}>
+  {
+    list.map((release, i) => (
+      <Fragment slot={`item-${i}`}>
+        {custom ? <Fragment set:html={bodies[i]} /> : <PastReleases release={release} />}
+      </Fragment>
+    ))
+  }
+</Timeline>

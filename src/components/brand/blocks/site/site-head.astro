@@ -1,0 +1,84 @@
+---
+import { ClientRouter } from "astro:transitions";
+import { feedList, headTags, imageType, themeColors, type HeadImage } from "@hmziqrs/brand-core/head";
+import type { SiteHeadImage } from "@hmziqrs/brand-core/data";
+import type { SiteHeadProps } from "@hmziqrs/brand-core/props";
+import paletteCss from "@hmziqrs/brand-core/palette.css?raw";
+import systemCss from "@hmziqrs/brand-core/system.css?raw";
+import { icons as servedIcons, site } from "#brand/site.ts";
+import { baseLocale as projectBaseLocale, getLocale, locales as projectLocales } from "$paraglide/runtime.js";
+import { localizedPath } from "@hmziqrs/brand-core/i18n/routing";
+import ThemeInit from "#brand/components/theme-init.astro";
+
+export type { SiteHeadImage };
+
+export type Props = SiteHeadProps;
+
+const brandLocals = Astro.locals as { locale?: string; originalPathname?: string };
+const pageLocale = brandLocals.locale ?? getLocale();
+const ogLocale = pageLocale === "en" ? site.locale : pageLocale;
+const {
+  title = site.name,
+  image,
+  xImage,
+  theme = true,
+  palette,
+  icons = true,
+  clientRouter = false,
+  site: siteAlias,
+  url,
+  canonical,
+  pathname = brandLocals.originalPathname ?? Astro.url.pathname,
+  base = import.meta.env.BASE_URL,
+  ...page
+} = Astro.props;
+
+const mime = (format: string | undefined) => (format ? `image/${format === "jpg" ? "jpeg" : format}` : undefined);
+
+function headImage(input: SiteHeadImage | string | false | undefined): HeadImage | false | undefined {
+  if (input === undefined || input === false) return input === false ? false : undefined;
+  if (typeof input === "string") return { src: input, width: 1200, height: 630, alt: title };
+  const src = input.src;
+  if (typeof src === "string") {
+    const sized = input as { width?: number; height?: number; type?: string };
+    return { src, width: sized.width ?? 1200, height: sized.height ?? 630, alt: input.alt, type: sized.type ?? imageType(src) };
+  }
+  return { src: src.src, width: input.width ?? src.width, height: input.height ?? src.height, alt: input.alt, type: mime(src.format) ?? imageType(src.src) };
+}
+
+const themeCss = `${palette ?? paletteCss}\n${systemCss}`;
+const roster = siteAlias ? site.family.sites.find((f) => f.id === siteAlias) : undefined;
+const xHandle = site.handle("x");
+const authorX = site.author?.socials?.find((s) => s.platform === "x");
+const localizedFeeds = Object.fromEntries(
+  Object.entries(site.feeds).map(([kind, href]) => [kind, typeof href === "string" && href.startsWith("/") ? localizedPath(href, pageLocale, { locales: projectLocales, baseLocale: projectBaseLocale }) : href]),
+) as typeof site.feeds;
+const creator = authorX ? (authorX.handle ?? authorX.href) : undefined;
+const result = headTags(
+  { ...page, title, canonical: canonical ?? url, image: headImage(image), xImage: headImage(xImage) },
+  {
+    name: roster?.name ?? site.name,
+    description: site.description,
+    locale: ogLocale,
+    twitter: xHandle || creator ? { site: xHandle, creator } : undefined,
+    og: site.og,
+    feeds: feedList(localizedFeeds),
+    sitemap: site.sitemap === false ? false : typeof site.sitemap === "string" ? site.sitemap : "/sitemap-index.xml",
+  },
+  {
+    origin: site.url,
+    base,
+    pathname,
+    colors: themeColors(themeCss),
+    icons: icons ? servedIcons : false,
+  },
+);
+const fallback = typeof clientRouter === "string" ? clientRouter : undefined;
+---
+
+{theme && <ThemeInit />}
+<title>{result.title}</title>
+{result.tags.map(({ tag, attrs }) => (tag === "meta" ? <meta {...attrs} /> : <link {...attrs} />))}
+{result.jsonLd.map((json) => <script type="application/ld+json" is:inline set:html={json} />)}
+{clientRouter && <ClientRouter fallback={fallback} />}
+<slot />

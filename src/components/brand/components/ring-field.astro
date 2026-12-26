@@ -1,0 +1,47 @@
+---
+import { cn } from "#brand/brand-utils.ts";
+import type { RingFieldProps } from "@hmziqrs/brand-core/props";
+import { isAccentRing, ringFieldSets, ringFieldStars, setTransform, starAt } from "@hmziqrs/brand-core/motion/ring-field";
+
+type Props = RingFieldProps & { class?: string };
+
+const { class: className, ...rest} = Astro.props;
+---
+
+<div data-slot="ring-field" aria-hidden="true" class={cn("pointer-events-none absolute inset-0 overflow-hidden", className)} {...rest}>
+  <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 h-full w-full">
+    {
+      ringFieldStars.map((s, i) => {
+        const at = starAt(s, 0, 0);
+        return <circle data-star={i} cx={at.cx} cy={at.cy} r={s.r} class="fill-foreground/40" />;
+      })
+    }
+    {
+      ringFieldSets.map((set, i) => (
+        <g data-ring-set={i} transform={setTransform(set, 0, 0)}>
+          {set.radii.map((r, j) => (
+            <circle cx={set.cx} cy={set.cy} r={r} fill="none" vector-effect="non-scaling-stroke" stroke-width="1" class={isAccentRing(i, j) ? "stroke-primary/70" : "stroke-line"} />
+          ))}
+        </g>
+      ))
+    }
+  </svg>
+</div>
+
+<script>
+  import { driftRingField, ringFieldSets, ringFieldStars, setTransform, starAt } from "@hmziqrs/brand-core/motion/ring-field";
+  import { mountEach } from "@hmziqrs/brand-core/page";
+
+  mountEach<HTMLElement>("[data-slot='ring-field']", (root) => {
+    const stars = [...root.querySelectorAll<SVGCircleElement>("[data-star]")];
+    const sets = [...root.querySelectorAll<SVGGElement>("[data-ring-set]")];
+    return driftRingField(root, (mx, my) => {
+      stars.forEach((el, i) => {
+        const at = starAt(ringFieldStars[i], mx, my);
+        el.setAttribute("cx", String(at.cx));
+        el.setAttribute("cy", String(at.cy));
+      });
+      sets.forEach((el, i) => el.setAttribute("transform", setTransform(ringFieldSets[i], mx, my)));
+    });
+  }, { skipIslands: true });
+</script>

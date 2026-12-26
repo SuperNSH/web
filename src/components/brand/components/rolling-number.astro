@@ -1,0 +1,108 @@
+---
+import type { RollingNumberProps } from "@hmziqrs/brand-core/props";
+import type { Root } from "#brand/types.ts";
+import { cn } from "#brand/brand-utils.ts";
+import { formatNumber } from "@hmziqrs/brand-core/i18n/format";
+import { getLocale } from "$paraglide/runtime.js";
+
+type Props = Root<"span", RollingNumberProps>;
+
+const { value, format = {}, locale: localeProp, class: className, ...rest } = Astro.props;
+
+const locale = localeProp ?? getLocale();
+const text = formatNumber(value, locale, format);
+const chars = [...text].map((c, j, all) => ({ c, pos: all.length - 1 - j }));
+const digits = [..."0123456789"];
+---
+
+<span data-slot="rolling-number" dir="ltr" data-value={value} data-locale={locale} data-format={JSON.stringify(format)} class={cn("inline-flex tabular-nums", className)} {...rest}>
+  <span class="sr-only">{text}</span>
+  {
+    chars.map(({ c, pos }) =>
+      c >= "0" && c <= "9" ? (
+        <span aria-hidden="true" data-pos={pos} class="relative inline-block h-[1lh] overflow-hidden">
+          <span class="flex flex-col [translate:0_calc(var(--n)*-1lh)] transition-[translate] duration-[600ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none" style={`--n:${c}`}>
+            {digits.map((d) => <span class="h-[1lh]">{d}</span>)}
+          </span>
+        </span>
+      ) : (
+        <span aria-hidden="true" data-pos={pos}>{c}</span>
+      ),
+    )
+  }
+</span>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+  import { formatNumber } from "@hmziqrs/brand-core/i18n/format";
+
+  const digits = "0123456789";
+  const isDigit = (c: string) => c >= "0" && c <= "9";
+
+  const cell = (c: string, pos: number): HTMLElement => {
+    const el = document.createElement("span");
+    el.setAttribute("aria-hidden", "true");
+    el.dataset.pos = String(pos);
+    if (isDigit(c)) {
+      el.className = "relative inline-block h-[1lh] overflow-hidden";
+      const strip = document.createElement("span");
+      strip.className = "flex flex-col [translate:0_calc(var(--n)*-1lh)] transition-[translate] duration-[600ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none";
+      strip.style.setProperty("--n", c);
+      for (const d of digits) {
+        const slot = document.createElement("span");
+        slot.className = "h-[1lh]";
+        slot.textContent = d;
+        strip.append(slot);
+      }
+      el.append(strip);
+    } else {
+      el.textContent = c;
+    }
+    return el;
+  };
+
+  const parseFormat = (raw: string | undefined): Intl.NumberFormatOptions => {
+    if (!raw) return {};
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? (parsed as Intl.NumberFormatOptions) : {};
+    } catch {
+      return {};
+    }
+  };
+
+  const update = (root: HTMLElement) => {
+    const { value, locale, format } = root.dataset;
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric) || !locale) return;
+    const text = formatNumber(numeric, locale, parseFormat(format));
+    const label = root.querySelector<HTMLElement>(".sr-only");
+    if (label) label.textContent = text;
+    const chars = [...text];
+    const existing = new Map<number, HTMLElement>();
+    for (const el of root.querySelectorAll<HTMLElement>(":scope > [data-pos]")) existing.set(Number(el.dataset.pos), el);
+    const next = chars.map((c, j) => {
+      const pos = chars.length - 1 - j;
+      const el = existing.get(pos);
+      if (el && el.classList.contains("relative") === isDigit(c)) {
+        if (isDigit(c)) el.querySelector<HTMLElement>(":scope > .flex")?.style.setProperty("--n", c);
+        else el.textContent = c;
+        existing.delete(pos);
+        return el;
+      }
+      return cell(c, pos);
+    });
+    for (const stale of existing.values()) stale.remove();
+    let anchor: Element | null = null;
+    for (let i = next.length - 1; i >= 0; i--) {
+      if (next[i].nextElementSibling !== anchor || next[i].parentElement !== root) root.insertBefore(next[i], anchor);
+      anchor = next[i];
+    }
+  };
+
+  mountEach<HTMLElement>('[data-slot="rolling-number"]', (root) => {
+    const observer = new MutationObserver(() => update(root));
+    observer.observe(root, { attributes: true, attributeFilter: ["data-value", "data-locale", "data-format"] });
+    return () => observer.disconnect();
+  }, { skipIslands: true });
+</script>

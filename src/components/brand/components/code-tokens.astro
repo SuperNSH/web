@@ -1,0 +1,12 @@
+---
+import { styleText } from "#brand/brand-utils.ts";
+import type { Token } from "./code-tokenize";
+
+interface Props {
+  line: Token[];
+}
+
+const { line } = Astro.props;
+---
+
+{line.map((token) => (token.color ? <span style={styleText({ color: token.color })}>{token.content}</span> : token.content))}

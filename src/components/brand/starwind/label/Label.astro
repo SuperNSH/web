@@ -1,0 +1,14 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { VariantProps } from "tailwind-variants";
+
+import { label } from "./variants";
+
+type Props = HTMLAttributes<"label"> & VariantProps<typeof label>;
+
+const { size = "default", class: className, ...rest } = Astro.props;
+---
+
+<label data-sw-label class={label({ size, class: className })} data-size={size} data-slot="label" {...rest}>
+  <slot />
+</label>

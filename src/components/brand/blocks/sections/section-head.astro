@@ -1,0 +1,55 @@
+---
+import { splitAccent } from "@hmziqrs/brand-core/accent";
+import { ArrowRight, ArrowUpRight } from "@lucide/astro";
+import * as recipes from "@hmziqrs/brand-core/recipes";
+import { cn } from "#brand/brand-utils.ts";
+import type { Root } from "#brand/types.ts";
+import type { SectionHeadProps } from "@hmziqrs/brand-core/props";
+
+type Props = Root<"div", SectionHeadProps>;
+
+const { title, accent, lede, size = "lg", layout = "stack", as, id, more, titleClass, class: className, ...rest } = Astro.props;
+const parts = splitAccent(title, accent);
+const Heading = as ?? (size === "lg" ? "h2" : "h3");
+const aside = Astro.slots.has("aside");
+const external = more ? (more.external ?? false) : false;
+const Arrow = external ? ArrowUpRight : ArrowRight;
+---
+
+<div
+  {...rest} data-slot="section-head"
+  class={cn(
+    "grid gap-6",
+    layout === "center" && "justify-items-center text-center",
+    className,
+  )}
+>
+  <div class={cn("flex min-w-0 flex-col gap-4", layout === "center" && "items-center")}>
+    <Heading
+      id={id}
+      class={cn(size === "lg" ? recipes.type.section : "text-xl font-medium text-balance", layout === "center" && "max-w-[18ch]", titleClass)}
+    >{parts.lead}{parts.hit && <span class="text-brand-display">{parts.hit}</span>}{parts.tail}</Heading>
+    {lede && <p data-slot="section-head-lede" class={recipes.type.lede}>{lede}</p>}
+  </div>
+  {
+    (aside || more) && (
+      <div class={cn("flex min-w-0 flex-col items-start gap-6", layout === "center" && "items-center")}>
+        <slot name="aside" />
+        {
+          more && (
+            <a
+              href={more.href}
+              target={external ? "_blank" : undefined}
+              rel={external ? "noopener noreferrer" : undefined}
+              data-slot="section-head-more"
+              class={cn("inline-flex items-center gap-2 rounded-control text-sm font-medium text-brand-ink underline-offset-4 hover:underline", recipes.focusRing)}
+            >
+              {more.label}
+              <Arrow class="size-4 cn-rtl-flip" aria-hidden="true" />
+            </a>
+          )
+        }
+      </div>
+    )
+  }
+</div>

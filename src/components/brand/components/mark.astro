@@ -1,0 +1,71 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { cn, mergeStyle, styleText } from "#brand/brand-utils.ts";
+import { familyMaterial } from "@hmziqrs/brand-core/site";
+import { site } from "#brand/site.ts";
+import { MARK_CLASS, ingotPoster, ingotStyle, logoDefaults, logoMotion, paint, surfaceStyle, wearsMaterial } from "@hmziqrs/brand-core/logo";
+import type { MarkProps } from "@hmziqrs/brand-core/props";
+import { shaderPosters } from "@hmziqrs/brand-core/shaders/posters";
+import { letterStyle } from "./logo-style";
+import LogoLetters from "./logo-letters.astro";
+import LogoSquare from "./logo-square.astro";
+import "@hmziqrs/brand-core/logo.css";
+
+interface Props extends Omit<HTMLAttributes<"span">, "children" | "style">, MarkProps {
+  style?: string | Record<string, string>;
+}
+
+const { symbol, size = 20, material, square, look, paused = false, class: className, style, ...rest } = Astro.props;
+
+const l = look ? { ...logoDefaults, ...look } : undefined;
+const resolvedMaterial = material === undefined ? familyMaterial(symbol, site.family.sites) : material;
+const ingotSrc = resolvedMaterial ? ingotPoster(shaderPosters[resolvedMaterial], size) : undefined;
+const ingot = !l && resolvedMaterial && ingotSrc ? ingotStyle(resolvedMaterial, ingotSrc, size) : undefined;
+const motion = l ? logoMotion(l, [...symbol].length) : undefined;
+const lookStyle = l && motion
+  ? mergeStyle({ fontSize: `${size}px`, ...letterStyle(l), color: paint(l.symbol), ...surfaceStyle(l, l.tile, "mark", shaderPosters[l.material]?.src), borderRadius: `${l.corner}%`, "--logo-color": paint(l.symbol), ...motion.vars }, style)
+  : undefined;
+const plainStyle = mergeStyle({ fontSize: `${size}px`, ...ingot, ...(square ? { "--mark-square": paint(square) } : {}) }, style);
+---
+
+{
+  !l ? (
+    <span
+      data-slot="mark"
+      dir="ltr"
+      data-material={ingot ? resolvedMaterial : undefined}
+      aria-hidden="true"
+      style={plainStyle}
+      class={cn(
+        MARK_CLASS,
+        !ingot && "bg-foreground text-background",
+        className,
+      )}
+      {...rest}
+    >
+      <span class="inline-flex items-baseline text-[0.42em]">
+        {symbol}
+        <i class="ms-[0.07em] inline-block size-[0.3em] bg-mark-square"></i>
+      </span>
+    </span>
+  ) : (
+    <span
+      data-slot="mark"
+      dir="ltr"
+      data-look=""
+      data-paused={paused || undefined}
+      data-surface-move={l.surfaceMove === "breathe" || l.surfaceMove === "drift" ? l.surfaceMove : undefined}
+      aria-hidden="true"
+      style={lookStyle}
+      class={cn("relative inline-grid size-[1em] shrink-0 place-items-center overflow-hidden leading-none", className)}
+      {...rest}
+    >
+      {motion?.css && <style is:inline set:html={motion.css} />}
+      <span class="inline-flex items-baseline" style={styleText({ fontSize: `${l.symbolSize}em` })}>
+        <LogoLetters text={symbol} look={l} perLetter={motion?.perLetter} />
+        <LogoSquare look={l} size={l.markSize} color={l.markSquare} />
+      </span>
+      {(l.tile !== "none" || wearsMaterial(l, "mark")) && l.surfaceMove === "shimmer" && <span data-part="sheen" aria-hidden="true" />}
+    </span>
+  )
+}

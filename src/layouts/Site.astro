@@ -1,0 +1,47 @@
+---
+import "#src/styles/app.css";
+import SiteLayout from "#brand/blocks/site/site-layout.astro";
+import LocalizedHead from "#brand/components/localized-head.astro";
+import type { Props as SiteHeadProps } from "#brand/blocks/site/site-head.astro";
+import { site } from "#brand/site.ts";
+import { OG_SIZE } from "@hmziqrs/brand-core/og";
+import { localizedPath } from "@hmziqrs/brand-core/i18n/routing";
+import { applyTrailingSlash } from "@hmziqrs/brand-core/paths";
+import { baseLocale, getLocale, locales } from "$paraglide/runtime.js";
+import { siteChrome } from "#src/lib/site-chrome";
+
+interface Props {
+  head: SiteHeadProps;
+  locales?: readonly string[];
+}
+
+const { head, locales: pageLocales } = Astro.props;
+const locals = Astro.locals as { locale?: string; originalPathname?: string };
+const pageLocale = locals.locale ?? getLocale();
+const { nav, footer } = siteChrome(locals);
+const localizedPathname = locals.originalPathname ?? Astro.url.pathname;
+const canonicalPathname = applyTrailingSlash(
+  localizedPath(localizedPathname, pageLocale, {
+    locales,
+    baseLocale,
+    basePath: site.basePath,
+    trailingSlash: site.trailingSlash,
+  }),
+  site.trailingSlash,
+);
+const canonical = new URL(canonicalPathname, site.url).href;
+const image = head.image ?? site.og.image ?? { src: "/og.png", ...OG_SIZE, alt: head.title ?? site.name };
+const sitemapEnabled = site.sitemap !== false && head.sitemap !== false;
+---
+
+<SiteLayout
+  head={{ ...head, image, canonical, sitemap: sitemapEnabled }}
+  path={localizedPathname}
+  rhythm="flush"
+  nav={nav}
+  footer={footer}
+>
+  <LocalizedHead slot="head" path={localizedPathname} canonical={false} locales={pageLocales} />
+  <slot name="nav-end" slot="nav-end" />
+  <slot />
+</SiteLayout>

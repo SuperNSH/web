@@ -1,0 +1,77 @@
+---
+import { getCollection, render } from "astro:content";
+import Site from "#src/layouts/Site.astro";
+import DocsSearch from "#brand/blocks/content/docs-search.astro";
+import SuperNshDocsShell from "#src/components/supernsh-docs-shell.astro";
+import {
+  buildDocNeighbors,
+  buildDocsMenu,
+  buildDocsVersions,
+  buildSearchItems,
+  docsForLibrary,
+  type LibraryDocEntry,
+} from "#src/lib/docs-helpers";
+import {
+  libraryBySlug,
+  type LibraryRegistryEntry,
+} from "#src/lib/library-registry";
+
+export async function getStaticPaths() {
+  const allDocs = await getCollection("libraryDocs");
+  const searchItems = buildSearchItems(allDocs);
+  const paths = [];
+  for (const entry of allDocs) {
+    const lib = libraryBySlug(entry.data.library);
+    if (!lib) continue;
+    const libDocs = docsForLibrary(allDocs, lib.slug);
+    paths.push({
+      params: { library: lib.slug, slug: entry.data.slug },
+      props: { lib, entry, libDocs, searchItems },
+    });
+  }
+  return paths;
+}
+
+interface Props {
+  lib: LibraryRegistryEntry;
+  entry: LibraryDocEntry;
+  libDocs: LibraryDocEntry[];
+  searchItems: ReturnType<typeof buildSearchItems>;
+}
+
+const { lib, entry, libDocs, searchItems } = Astro.props;
+const { Content, headings } = await render(entry);
+const menu = buildDocsMenu(libDocs);
+const versions = buildDocsVersions(lib, entry.data.version);
+const { prev, next } = buildDocNeighbors(lib, libDocs, entry.data.slug);
+const toc = headings
+  .filter((h) => h.depth === 2 || h.depth === 3)
+  .map((h) => ({
+    id: h.slug,
+    label: h.text,
+    depth: h.depth as 2 | 3,
+  }));
+---
+
+<Site
+  head={{
+    title: `${entry.data.title} · ${lib.name} · SuperNSH`,
+    description: `${lib.name} (${entry.data.group}) — ${entry.data.summary}`,
+  }}
+>
+  <DocsSearch slot="nav-end" items={searchItems} hotkey slash />
+
+  <SuperNshDocsShell
+    lib={lib}
+    entry={entry}
+    libDocs={libDocs}
+    menu={menu}
+    versions={versions}
+    toc={toc}
+    prev={prev}
+    next={next}
+    rawMarkdown={entry.body ?? ""}
+  >
+    <Content />
+  </SuperNshDocsShell>
+</Site>

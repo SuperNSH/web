@@ -1,0 +1,306 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { NewsletterMessage } from "@hmziqrs/brand-core/data";
+import type { NewsletterFormProps } from "@hmziqrs/brand-core/props";
+import type { Newsletter } from "@hmziqrs/brand-core/vocabulary";
+import { joinBase } from "@hmziqrs/brand-core/paths";
+import { type as typeRole } from "@hmziqrs/brand-core/recipes";
+import { cn, pageId } from "#brand/brand-utils.ts";
+import { site } from "#brand/site.ts";
+import { Input } from "#brand/starwind/input/index.ts";
+import { Button } from "#brand/starwind/button/index.ts";
+import { getLocale } from "$paraglide/runtime.js";
+import { brandkit_kit_newsletter_label } from "$paraglide/messages/brandkit_kit_newsletter_label.js";
+import { brandkit_kit_newsletter_placeholder } from "$paraglide/messages/brandkit_kit_newsletter_placeholder.js";
+import { brandkit_kit_newsletter_submit } from "$paraglide/messages/brandkit_kit_newsletter_submit.js";
+import { brandkit_kit_newsletter_invalid } from "$paraglide/messages/brandkit_kit_newsletter_invalid.js";
+import { brandkit_kit_newsletter_captcha } from "$paraglide/messages/brandkit_kit_newsletter_captcha.js";
+import { brandkit_kit_newsletter_sending } from "$paraglide/messages/brandkit_kit_newsletter_sending.js";
+import { brandkit_kit_newsletter_done } from "$paraglide/messages/brandkit_kit_newsletter_done.js";
+import { brandkit_kit_newsletter_busy } from "$paraglide/messages/brandkit_kit_newsletter_busy.js";
+import { brandkit_kit_newsletter_failed } from "$paraglide/messages/brandkit_kit_newsletter_failed.js";
+import { brandkit_kit_newsletter_offline } from "$paraglide/messages/brandkit_kit_newsletter_offline.js";
+
+export type { NewsletterMessage };
+
+type Props = Omit<HTMLAttributes<"form">, "children" | "action" | "method"> & NewsletterFormProps;
+
+const RETRY_AFTER = 600;
+
+const {
+  variant = "inline",
+  config: configProp,
+  label: labelProp,
+  submit: submitProp,
+  value,
+  prefill = false,
+  uid = pageId(Astro.locals, "newsletter"),
+  messages: messagesProp,
+  note: showNote = true,
+  retryAfter,
+  labels,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const config: Newsletter | undefined =
+  configProp ?? (site.newsletter ? { ...site.newsletter, action: joinBase(site.basePath, site.newsletter.action), page: site.newsletter.page ? site.link(site.newsletter.page) : undefined } : undefined);
+const method = config?.method ?? (config?.mode === "form" ? "get" : "post");
+const mode = config?.mode ?? (method === "get" ? "form" : "json");
+const field = config?.rename?.email && mode === "form" ? config.rename.email : "email";
+
+const label = labelProp ?? labels?.label ?? brandkit_kit_newsletter_label();
+const submit = submitProp ?? labels?.submit ?? brandkit_kit_newsletter_submit();
+const placeholder = labels?.placeholder ?? brandkit_kit_newsletter_placeholder();
+const locale = getLocale();
+const messages: Record<NewsletterMessage, string> = {
+  invalid: messagesProp?.invalid ?? labels?.invalid ?? brandkit_kit_newsletter_invalid(),
+  captcha: messagesProp?.captcha ?? labels?.captcha ?? brandkit_kit_newsletter_captcha(),
+  sending: messagesProp?.sending ?? labels?.sending ?? brandkit_kit_newsletter_sending(),
+  done: messagesProp?.done ?? labels?.done ?? brandkit_kit_newsletter_done(),
+  busy: messagesProp?.busy ?? labels?.busy ?? brandkit_kit_newsletter_busy({ time: "{time}" }),
+  failed: messagesProp?.failed ?? labels?.failed ?? brandkit_kit_newsletter_failed(),
+  offline: messagesProp?.offline ?? labels?.offline ?? brandkit_kit_newsletter_offline(),
+};
+
+const inline = variant === "inline";
+const hasCaptcha = Astro.slots.has("captcha");
+const note = showNote && (Astro.slots.has("note") || Boolean(config?.note));
+const retry = Math.max(1, Math.round(retryAfter ?? config?.retryAfter ?? RETRY_AFTER));
+---
+
+<form
+  data-slot="newsletter-form"
+  data-variant={variant}
+  data-mode={mode}
+  data-prefill={prefill ? "" : undefined}
+  data-rename={mode === "json" && config?.rename ? JSON.stringify(config.rename) : undefined}
+  data-messages={JSON.stringify(messages)}
+  data-retry={retry}
+  data-locale={locale}
+  action={config?.action}
+  method={method}
+  id={`${uid}-form`}
+  class={cn("flex w-full flex-col gap-3", inline ? "max-w-sm" : "max-w-md", className)}
+  {...rest}
+>
+  {
+    inline ? (
+      <div class="flex gap-2">
+        <label for={`${uid}-email`} class="sr-only">{label}</label>
+        <Input id={`${uid}-email`} name={field} type="email" required value={value} placeholder={placeholder} autocomplete="email" class="h-9 min-w-0 flex-1 px-2 text-base md:text-sm" />
+        <Button type="submit" variant="outline" data-newsletter-submit>{submit}</Button>
+      </div>
+    ) : (
+      <div class="flex flex-col gap-2">
+        <label for={`${uid}-email`} class="text-sm font-medium text-foreground">{label}</label>
+        <Input id={`${uid}-email`} name={field} type="email" required value={value} placeholder={placeholder} autocomplete="email" class="h-10" />
+      </div>
+    )
+  }
+  {hasCaptcha && <div data-newsletter-captcha><slot name="captcha" /></div>}
+  {!inline && <Button type="submit" size="lg" class="w-full" data-newsletter-submit>{submit}</Button>}
+  <p id={`${uid}-message`} data-newsletter-message role="status" aria-live="polite" class="text-sm empty:hidden"></p>
+  {note && <div class={typeRole.small}><slot name="note">{config?.note}</slot></div>}
+</form>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+  import { formatDuration } from "@hmziqrs/brand-core/i18n/format";
+  import { readTurnstileApi } from "@hmziqrs/brand-core/turnstile";
+
+  type Messages = Record<"invalid" | "captcha" | "sending" | "done" | "busy" | "failed" | "offline", string>;
+  type Tone = "info" | "success" | "error";
+
+  const tones: Record<Tone, string> = { info: "text-muted-foreground", success: "text-success", error: "text-destructive" };
+
+  const wait = (seconds: number, locale: string) => {
+    if (seconds < 60) return formatDuration(seconds, locale, "second");
+    const minutes = Math.ceil(seconds / 60);
+    if (minutes < 60) return formatDuration(minutes * 60, locale, "minute");
+    return formatDuration(Math.ceil(minutes / 60) * 3600, locale, "hour");
+  };
+
+  const readJson = async (response: Response): Promise<{ error?: unknown; message?: unknown; retryAfter?: unknown }> => {
+    try {
+      const data: unknown = await response.json();
+      return data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  };
+
+
+  type SubmitContext = {
+    form: HTMLFormElement;
+    email: HTMLInputElement;
+    json: boolean;
+    preview: boolean;
+    rename: Record<string, string>;
+    messages: Messages;
+    lock: (locked: boolean) => void;
+    resetCaptcha: () => void;
+    show: (text: string, tone: Tone) => void;
+    countdown: (until: number) => void;
+    readJson: (response: Response) => Promise<{ error?: unknown; message?: unknown; retryAfter?: unknown }>;
+    fallbackRetry: number;
+    retryKey: string;
+  };
+
+  function captchaProblem({ form, messages, show }: SubmitContext): boolean {
+    const captcha = form.querySelector("[data-newsletter-captcha]");
+    if (!captcha) return false;
+    const answers = [...captcha.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[name], textarea[name]")];
+    if (answers.some((input) => input.value)) return false;
+    show(messages.captcha, "error");
+    return true;
+  }
+
+  function formBody({ form, email, rename }: SubmitContext): Record<string, string> {
+    const body: Record<string, string> = {};
+    for (const [name, value] of new FormData(form)) {
+      if (typeof value === "string") body[rename[name] ?? name] = name === email.name ? value.trim() : value;
+    }
+    return body;
+  }
+
+  const PREVIEW_DELAY = 600;
+  const previewResponse = async (): Promise<Response> => {
+    await new Promise((resolve) => window.setTimeout(resolve, PREVIEW_DELAY));
+    return new Response(null, { status: 200 });
+  };
+
+  async function submitNewsletter(ctx: SubmitContext, event: SubmitEvent) {
+    const { form, email, json, preview, messages, lock, resetCaptcha, show, countdown, readJson: parseJson, fallbackRetry, retryKey } = ctx;
+    if (!email.checkValidity() || !email.value.trim()) {
+      event.preventDefault();
+      show(messages.invalid, "error");
+      email.focus();
+      return;
+    }
+    if (captchaProblem(ctx)) {
+      event.preventDefault();
+      return;
+    }
+    if (!json) return;
+    event.preventDefault();
+    const body = formBody(ctx);
+    lock(true);
+    show(messages.sending, "info");
+    let response: Response;
+    try {
+      response = preview ? await previewResponse() : await fetch(form.action, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      lock(false);
+      show(messages.offline, "error");
+      return;
+    }
+    const data = await parseJson(response);
+    if (response.ok) {
+      const address = email.value.trim();
+      lock(false);
+      form.reset();
+      resetCaptcha();
+      show(messages.done, "success");
+      form.dispatchEvent(new CustomEvent("newsletter:subscribed", { bubbles: true, detail: { email: address } }));
+      return;
+    }
+    if (response.status === 429) {
+      const header = Number(response.headers.get("Retry-After"));
+      const seconds = Number(data.retryAfter) || (header > 0 ? header : fallbackRetry);
+      const until = Date.now() + seconds * 1000;
+      try {
+        localStorage.setItem(retryKey, String(until));
+      } catch {}
+      resetCaptcha();
+      countdown(until);
+      return;
+    }
+    lock(false);
+    resetCaptcha();
+    const text = typeof data.error === "string" ? data.error : typeof data.message === "string" ? data.message : messages.failed;
+    show(text, "error");
+  }
+
+  mountEach<HTMLFormElement>("form[data-slot='newsletter-form']", (form) => {
+    const email = form.querySelector<HTMLInputElement>("input[type='email']");
+    const message = form.querySelector<HTMLElement>("[data-newsletter-message]");
+    const buttons = [...form.querySelectorAll<HTMLButtonElement>("[data-newsletter-submit]")];
+    if (!email || !message) return;
+
+    const messages = JSON.parse(form.dataset.messages ?? "{}") as Messages;
+    const rename = JSON.parse(form.dataset.rename ?? "{}") as Record<string, string>;
+    const preview = form.dataset.mode === "preview";
+    const json = form.dataset.mode === "json" || preview;
+    const locale = form.dataset.locale ?? "en";
+    const retryKey = `newsletter:retry:${form.action}`;
+    const fallbackRetry = Number(form.dataset.retry) || 600;
+    let timer = 0;
+
+    form.noValidate = true;
+    if (form.dataset.prefill !== undefined && !email.value) {
+      const fromUrl = new URLSearchParams(location.search).get("email");
+      if (fromUrl) email.value = fromUrl;
+    }
+
+    const show = (text: string, tone: Tone) => {
+      message.textContent = text;
+      message.classList.remove(...Object.values(tones));
+      message.classList.add(tones[tone]);
+    };
+    const clear = () => {
+      message.textContent = "";
+    };
+    const lock = (locked: boolean) => {
+      email.disabled = locked;
+      for (const button of buttons) button.disabled = locked;
+    };
+    const resetCaptcha = () => {
+      const turnstile = readTurnstileApi();
+      if (turnstile) for (const widget of form.querySelectorAll(".cf-turnstile")) turnstile.reset(widget);
+    };
+
+    const countdown = (until: number) => {
+      window.clearTimeout(timer);
+      const tick = () => {
+        const left = Math.ceil((until - Date.now()) / 1000);
+        if (left <= 0) {
+          timer = 0;
+          try {
+            localStorage.removeItem(retryKey);
+          } catch {}
+          lock(false);
+          clear();
+          return;
+        }
+        lock(true);
+        show(messages.busy.replace("{time}", wait(left, locale)), "error");
+        timer = window.setTimeout(tick, 1000);
+      };
+      tick();
+    };
+
+    try {
+      const saved = Number(localStorage.getItem(retryKey));
+      if (saved > Date.now()) countdown(saved);
+    } catch {}
+
+    const onSubmit = (event: SubmitEvent) => submitNewsletter({ form, email, json, preview, rename, messages, lock, resetCaptcha, show, countdown, readJson, fallbackRetry, retryKey }, event);
+
+    const onInput = () => {
+      if (!timer && message.classList.contains(tones.error)) clear();
+    };
+
+    form.addEventListener("submit", onSubmit);
+    email.addEventListener("input", onInput);
+    return () => {
+      window.clearTimeout(timer);
+      form.removeEventListener("submit", onSubmit);
+      email.removeEventListener("input", onInput);
+    };
+  }, { skipIslands: true });
+</script>

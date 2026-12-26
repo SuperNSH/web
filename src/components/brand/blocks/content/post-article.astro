@@ -1,0 +1,160 @@
+---
+import type { PostArticleProps } from "@hmziqrs/brand-core/props";
+import * as recipes from "@hmziqrs/brand-core/recipes";
+import { cn } from "#brand/brand-utils.ts";
+import { site } from "#brand/site.ts";
+import type { Root } from "#brand/types.ts";
+import { brandkit_kit_post_related } from "$paraglide/messages/brandkit_kit_post_related.js";
+import PagerLink from "#brand/components/pager-link.astro";
+import { Button } from "#brand/starwind/button/index.ts";
+import CtaPanel from "./cta-panel.astro";
+import Prose from "#brand/blocks/site/prose.astro";
+import Section from "#brand/blocks/site/section.astro";
+import NewsletterBand from "#brand/blocks/sections/newsletter-band.astro";
+import Byline from "./byline.astro";
+import DocsPager from "./docs-pager.astro";
+import PostContents from "./post-contents.astro";
+import PostHeader from "./post-header.astro";
+import PostList from "./post-list.astro";
+import ShareBar from "./share-bar.astro";
+import ReadingShell from "./reading-shell.astro";
+
+type Props = Root<"article", PostArticleProps>;
+
+const {
+  post,
+  url,
+  toc = [],
+  contents = "float",
+  contentsSide = "left",
+  author: authorProp,
+  tagHref,
+  topicHref,
+  header = {},
+  share = true,
+  cta,
+  back,
+  related = [],
+  relatedTitle,
+  labels,
+  newsletter = Boolean(site.newsletter),
+  tone,
+  prev,
+  next,
+  pagerLabels,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const band = typeof newsletter === "object" ? newsletter : {};
+const relatedLabel = relatedTitle ?? labels?.related ?? brandkit_kit_post_related();
+const body = Astro.slots.has("default");
+const author = authorProp === false ? undefined : (authorProp ?? site.author);
+const tagLink = tagHref ?? site.tagHref;
+const tags = post.tags?.map((t) => ({ label: site.tagLabel(t), href: tagLink?.(t) }));
+const picture = Boolean(post.cover || post.art);
+const shareProps = typeof share === "object" ? share : {};
+const relatedSlot = Astro.slots.has("related");
+const rightRail = Astro.slots.has("aside");
+const asideHtml = rightRail ? await Astro.slots.render("aside") : "";
+const sideContents = contentsSide === "right" && toc.length > 0;
+const endColumn = sideContents || rightRail;
+const railCols = endColumn
+  ? rightRail
+    ? sideContents
+      ? "lg:grid-cols-[12rem_minmax(0,46rem)] @min-[60rem]:lg:grid-cols-[12rem_minmax(0,46rem)_minmax(12rem,1fr)] lg:gap-x-16"
+      : "lg:grid-cols-[12rem_minmax(0,46rem)] @min-[60rem]:lg:grid-cols-[12rem_minmax(0,46rem)_minmax(12rem,1fr)] lg:gap-x-12"
+    : "lg:grid-cols-[12rem_minmax(0,46rem)] @min-[60rem]:lg:grid-cols-[12rem_minmax(0,46rem)_12rem] lg:gap-x-16"
+  : "lg:grid-cols-[12rem_minmax(0,46rem)] lg:gap-x-16";
+---
+
+<article {...rest} data-slot="post-article" class={cn(!newsletter && "pb-32", className)}>
+  <div data-post-stage>
+    <PostHeader
+      width={header.width}
+      align={header.align}
+      coverMode={header.coverMode}
+      title={post.title}
+      lede={post.summary}
+      date={post.date}
+      updated={post.updated}
+      readingTime={post.readingTime}
+      minutes={post.minutes}
+      topic={post.topic}
+      topicHref={topicHref}
+      tone={post.tone ?? (post.topic ? tone?.(post.topic) : undefined)}
+      author={author ?? false}
+      tags={tags}
+      cover={post.cover}
+      art={post.art}
+      class="pt-12 md:pt-16"
+    />
+
+    <Section width="wide" class={cn(picture ? "mt-12 lg:mt-16" : "mt-16 lg:mt-16")} rule={!picture}>
+      <ReadingShell railAt="lg" measure={false} class={cn("pt-0 pb-0", railCols)} style="--docs-top: calc(var(--nav-h,0px) + var(--post-pin,0px) + 2rem)">
+        <Fragment slot="start">
+          <aside data-post-rail class="flex flex-col gap-12">
+            {toc.length > 0 && contentsSide === "left" && <PostContents items={toc} variant="rail" class="lg:static" />}
+            <slot name="rail" />
+          </aside>
+        </Fragment>
+        <Fragment slot="leading">
+          {toc.length > 1 && contents === "inline" && <PostContents items={toc} class={contentsSide === "right" ? "mb-12 @min-[60rem]:lg:hidden" : "mb-12 lg:hidden"} />}
+          {toc.length > 1 && contents === "float" && <PostContents items={toc} variant="float" side="left" progress="[data-slot='post-article'] [data-slot='prose']" class="lg:hidden" />}
+          <slot name="before" />
+        </Fragment>
+        {
+          body && (
+            <Prose size="post" copy class={recipes.measure}>
+              <slot />
+            </Prose>
+          )
+        }
+          <slot name="after" />
+          <div class={recipes.measure}>
+            {share && <ShareBar url={url} title={post.title} class="mt-16" {...shareProps} />}
+            {author && <Byline author={author} class="mt-12 border-t border-border pt-8" />}
+            {back && <PagerLink href={back.href} kind="prev" label={back.label} class={cn(author ? "mt-8" : "mt-12")} />}
+            {
+              cta && (
+                <CtaPanel title={cta.title} line={cta.line} class="mt-16">
+                  <Fragment slot="actions">{cta.href && cta.label && <Button href={cta.href} size="lg">{cta.label}</Button>}</Fragment>
+                </CtaPanel>
+              )
+            }
+            {(prev || next) && <DocsPager {prev} {next} labels={pagerLabels} class="mt-16" />}
+          </div>
+        <Fragment slot="end">
+          {
+            endColumn && (
+              <div class="flex flex-col gap-8">
+                {sideContents && <PostContents items={toc} variant="rail" class="lg:static" />}
+                {rightRail && (
+                  <aside data-post-aside class="flex flex-col gap-8">
+                    <Fragment set:html={asideHtml} />
+                  </aside>
+                )}
+              </div>
+            )
+          }
+        </Fragment>
+      </ReadingShell>
+    </Section>
+  </div>
+
+  {
+    relatedSlot ? (
+      <slot name="related" />
+    ) : (
+      related.length > 0 && (
+        <Section width="wide" title={relatedLabel} rule class="mt-24 md:mt-32">
+          <PostList posts={related} variant="pictures" tone={tone} />
+        </Section>
+      )
+    )
+  }
+
+  <slot name="before-newsletter" />
+
+  {newsletter && <NewsletterBand {...band} class="mt-24 md:mt-32" />}
+</article>

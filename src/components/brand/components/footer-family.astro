@@ -1,0 +1,38 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { FAMILY_MARK_SQUARE } from "@hmziqrs/brand-core/logo";
+import type { FooterFamilyProps } from "@hmziqrs/brand-core/props";
+import { brandkit_kit_footer_family } from "$paraglide/messages/brandkit_kit_footer_family.js";
+import { cn } from "#brand/brand-utils.ts";
+import { site as config } from "#brand/site.ts";
+import Mark from "./mark.astro";
+import { footerLabel, footerLinkBox, footerLinkText } from "./footer-ui";
+
+type Props = Omit<HTMLAttributes<"div">, keyof FooterFamilyProps | "children"> & FooterFamilyProps;
+
+const { site, title: titleProp, sites, labels, class: className, ...rest } = Astro.props;
+const title =
+  titleProp ??
+  labels?.title ??
+  (config.family.title && config.family.title !== "More sites" ? config.family.title : brandkit_kit_footer_family());
+const leaveOut = site ?? config.id;
+const others = sites ?? config.family.sites.filter((f) => f.id !== leaveOut && f.name !== leaveOut);
+---
+
+{
+  others.length > 0 && (
+    <div {...rest} data-slot="footer-family" class={cn("flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-12", className)}>
+      <h2 class={cn(footerLabel, "shrink-0")}>{title}</h2>
+      <ul class="flex flex-wrap gap-x-6 gap-y-3">
+        {others.map((f) => (
+          <li>
+            <a href={f.href} target="_blank" rel="noopener noreferrer" dir="ltr" class={cn(footerLinkBox, "inline-flex items-center gap-2 text-sm")}>
+              <Mark symbol={f.symbol} material={f.material} square={f.square ?? FAMILY_MARK_SQUARE} size={24} />
+              <span class={footerLinkText}>{f.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

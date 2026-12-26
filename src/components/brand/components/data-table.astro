@@ -1,0 +1,48 @@
+---
+import type { DataTableProps } from "@hmziqrs/brand-core/props";
+import { cn } from "#brand/brand-utils.ts";
+import Table from "#brand/starwind/table/index.ts";
+
+interface Props extends DataTableProps {
+  class?: string;
+}
+
+const { columns, rows, variant = "accent", names = 1, accent: accentColumn, class: className, ...rest} = Astro.props;
+
+const accent = variant === "accent";
+const washed = accentColumn ?? columns.length - 1;
+---
+
+<div data-slot="data-table" class={cn("[&_[data-slot=table-container]]:scroll-fade-x", accent && "overflow-hidden rounded-card border", className)} {...rest}>
+  <Table.Root class="text-sm">
+    <Table.Header class={cn(!accent && "[&_tr]:border-foreground")}>
+      <Table.Row class="hover:bg-transparent">
+        {
+          columns.map((c, i) => (
+            <Table.Head class={cn("h-auto py-3 font-medium text-foreground", accent ? "px-4" : "px-3", accent && i === washed && "bg-primary/7 text-foreground")}>{c}</Table.Head>
+          ))
+        }
+      </Table.Row>
+    </Table.Header>
+    <Table.Body>
+      {
+        rows.map((row) => (
+          <Table.Row class="hover:bg-transparent">
+            {row.map((cell, i) => (
+              <Table.Cell
+                class={cn(
+                  "py-3 align-top",
+                  accent ? "px-4" : "px-3",
+                  accent && i === washed && "bg-primary/7",
+                  i < names ? "whitespace-nowrap text-foreground" : "min-w-36 whitespace-normal text-muted-foreground",
+                )}
+              >
+                {cell}
+              </Table.Cell>
+            ))}
+          </Table.Row>
+        ))
+      }
+    </Table.Body>
+  </Table.Root>
+</div>

@@ -1,0 +1,53 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { DocsMenuLink } from "@hmziqrs/brand-core/docs-reference";
+import type { DocsSidebarProps, RailGroupData, RailItemData } from "@hmziqrs/brand-core/props";
+import Rail from "#brand/components/rail.astro";
+import { brandkit_kit_docs_menu } from "$paraglide/messages/brandkit_kit_docs_menu.js";
+
+interface Props extends DocsSidebarProps, Omit<HTMLAttributes<"nav">, keyof DocsSidebarProps | "class"> {
+  class?: string;
+}
+
+const {
+  menu,
+  currentSlug,
+  hrefForSlug,
+  homeHref: _homeHref,
+  versions: _versions,
+  persistenceKey,
+  labels,
+  class: className,
+  ...rest
+} = Astro.props as Props;
+
+const labelText = labels?.label ?? brandkit_kit_docs_menu();
+const toItem = (link: DocsMenuLink): RailItemData => ({
+  id: link.slug ?? link.key ?? link.href ?? link.title,
+  label: link.title,
+  href: link.slug === undefined ? link.href : hrefForSlug(link.slug),
+  external: link.slug === undefined && Boolean(link.href),
+  badge: link.badge,
+  children: link.children?.map(toItem),
+});
+const groups: RailGroupData[] = menu.map((group) => ({
+  title: group.group ?? undefined,
+  badge: group.badge,
+  collapsible: true,
+  items: group.pages.map(toItem),
+}));
+---
+
+<Rail
+  groups={groups}
+  driver="route"
+  marker
+  current={currentSlug}
+  label={labelText}
+  data-slot="docs-sidebar"
+  data-pagefind-ignore
+  persistKey={persistenceKey ? `docs-sidebar-${persistenceKey}` : "docs-sidebar"}
+  class={className}
+  {...rest}
+  labels={labels}
+/>

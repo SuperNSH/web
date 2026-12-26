@@ -1,0 +1,26 @@
+---
+import Site from "#src/layouts/Site.astro";
+import PageIntro from "#brand/blocks/site/page-intro.astro";
+import Section from "#brand/blocks/site/section.astro";
+import PostList from "#brand/blocks/content/post-list.astro";
+import { blogPosts } from "#src/lib/blog";
+---
+
+<Site
+  head={{
+    title: "Blog · SuperNSH",
+    description: "Release notes, architecture essays, and guides from the SuperNSH ecosystem.",
+  }}
+>
+  <Section pad="section">
+    <PageIntro
+      title="SuperNSH Blog"
+      accent="Blog"
+      lede="Release notes, architecture essays, and deep dives across the Native Shell library ecosystem."
+    />
+
+    <div class="pt-8">
+      <PostList posts={blogPosts} variant="cards" columns={3} />
+    </div>
+  </Section>
+</Site>

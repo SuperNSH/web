@@ -1,0 +1,55 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { cn, mergeStyle, styleText } from "#brand/brand-utils.ts";
+import { ringSpec, type RingPlacement } from "@hmziqrs/brand-core/motion/rings";
+import type { RingsProps } from "@hmziqrs/brand-core/props";
+import { brandkit_kit_rings_label } from "$paraglide/messages/brandkit_kit_rings_label.js";
+import RingCircles from "./ring-circles.astro";
+import "@hmziqrs/brand-core/rings.css";
+
+const PLACEMENT_CLASS: Record<RingPlacement, string> = {
+  hero: "h-auto w-full",
+  corner: "pointer-events-none absolute top-0 end-0 h-auto w-[70%]",
+  band: "pointer-events-none absolute top-1/2 -end-[10%] hidden h-[170%] w-auto -translate-y-1/2 md:block",
+};
+
+type Props = RingsProps & Omit<HTMLAttributes<"svg">, "children" | "style" | keyof RingsProps> & {
+  style?: string | Record<string, string>;
+};
+
+const {
+  seed = "brand",
+  placement = "hero",
+  color = "var(--primary)",
+  quiet = false,
+  label,
+  labels,
+  motion = "still",
+  paused,
+  thin = false,
+  tall = false,
+  speed = 1,
+  class: className,
+  style,
+  ...rest
+} = Astro.props;
+
+const spec = ringSpec({ placement, seed, quiet, motion, thin, tall, speed });
+const ariaLabel = spec.decorative ? undefined : (label ?? labels?.label ?? brandkit_kit_rings_label());
+---
+
+<svg
+  data-slot="rings"
+  data-placement={placement === "hero" ? undefined : placement}
+  data-paused={paused || undefined}
+  viewBox={spec.viewBox}
+  role={spec.decorative ? undefined : "img"}
+  aria-label={ariaLabel}
+  aria-hidden={spec.decorative ? "true" : undefined}
+  class={cn("rtl:-scale-x-100", PLACEMENT_CLASS[placement], className)}
+  style={spec.center ? mergeStyle(spec.center, style) : styleText(style)}
+  {...rest}
+>
+  {spec.css && <style is:inline set:html={spec.css} />}
+  <RingCircles list={spec.list} cx={spec.cx} cy={spec.cy} color={color} width={spec.width} dot={spec.dot} moves={spec.moves} />
+</svg>

@@ -1,0 +1,18 @@
+{
+  "printWidth": 120,
+  "singleQuote": false,
+  "semi": true,
+  "tabWidth": 2,
+  "trailingComma": "all",
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/dist.next/**",
+    "**/dist.old/**",
+    "**/.astro/**",
+    "**/.svelte-kit/**",
+    "**/.expo/**",
+    "**/.turbo/**",
+    "**/.wrangler/**"
+  ]
+}

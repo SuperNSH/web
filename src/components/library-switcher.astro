@@ -1,0 +1,122 @@
+---
+import { ArrowLeft, Check, ChevronsUpDown } from "@lucide/astro";
+import Dropdown from "#brand/starwind/dropdown/index.ts";
+import { Button } from "#brand/starwind/button/index.ts";
+import TabStrip from "#brand/components/tab-strip.astro";
+import Tag from "#brand/components/tag.astro";
+import {
+  libraryCategories,
+  libraryDocHref,
+  libraryHomeHref,
+  libraryRegistry,
+  type LibraryRegistryEntry,
+} from "#src/lib/library-registry";
+
+interface Props {
+  current: LibraryRegistryEntry;
+  version?: string;
+  mode?: "home" | "docs";
+}
+
+const { current, version = current.version, mode = "docs" } = Astro.props;
+---
+
+<div class="mb-4 flex flex-col gap-3 border-b border-border pb-4">
+  <div class="flex items-center justify-between gap-2">
+    <a
+      href="/libraries/"
+      class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <ArrowLeft class="size-4 rtl:rotate-180" aria-hidden="true" />
+      <span>All libraries</span>
+    </a>
+    <Tag tone={current.tone} variant="outline">v{version}</Tag>
+  </div>
+
+  <Dropdown.Root class="w-full">
+    <Dropdown.Trigger asChild>
+      <Button variant="outline" size="sm" class="w-full justify-between font-medium">
+        <span class="truncate">{current.name}</span>
+        <ChevronsUpDown class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </Button>
+    </Dropdown.Trigger>
+    <Dropdown.Content align="start" sideOffset={6} class="max-h-80 w-64 overflow-y-auto">
+      {
+        libraryCategories.map((cat, idx) => (
+          <>
+            {idx > 0 && <Dropdown.Separator />}
+            <Dropdown.Group>
+              <Dropdown.Label>{cat.label}</Dropdown.Label>
+              {libraryRegistry
+                .filter((lib) => lib.category === cat.id)
+                .map((lib) => (
+                  <Dropdown.LinkItem
+                    href={mode === "docs" ? libraryDocHref(lib.slug, "overview") : libraryHomeHref(lib.slug)}
+                    closeOnClick
+                    class="justify-between text-sm"
+                  >
+                    <span class="truncate">{lib.name}</span>
+                    {lib.slug === current.slug && <Check class="size-4 text-primary" aria-hidden="true" />}
+                  </Dropdown.LinkItem>
+                ))}
+            </Dropdown.Group>
+          </>
+        ))
+      }
+    </Dropdown.Content>
+  </Dropdown.Root>
+
+  <div data-lang-switcher-host>
+    <TabStrip
+      variant="segmented"
+      driver="pressed"
+      label="Preferred language"
+      value="tsx"
+      items={[
+        { value: "tsx", label: "TSX" },
+        { value: "rust", label: "Rust" },
+      ]}
+      class="w-full [&_[role=group]]:grid [&_[role=group]]:w-full [&_[role=group]]:grid-cols-2 [&_[data-slot=tab-strip-item]]:justify-center"
+    />
+  </div>
+</div>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+  import { TAB_STRIP_CHANGE_EVENT } from "@hmziqrs/brand-core/tab-strip";
+
+  const STORAGE_KEY = "supernsh-preferred-lang";
+
+  function syncCodeBlocks(lang: string) {
+    const blocks = document.querySelectorAll<HTMLElement>('[data-slot="code-block"]');
+    for (const block of blocks) {
+      const tabs = block.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+      for (const tab of tabs) {
+        const text = (tab.textContent ?? "").toLowerCase();
+        if (text.includes(lang)) {
+          tab.click();
+          break;
+        }
+      }
+    }
+  }
+
+  mountEach<HTMLElement>("[data-lang-switcher-host]", (host) => {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved === "rust" || saved === "tsx") {
+      const targetTab = host.querySelector<HTMLButtonElement>(`[data-value="${saved}"]`);
+      targetTab?.click();
+      syncCodeBlocks(saved);
+    }
+
+    const onChange = (event: Event) => {
+      const value = (event as CustomEvent<{ value?: string }>).detail?.value;
+      if (value !== "rust" && value !== "tsx") return;
+      window.localStorage.setItem(STORAGE_KEY, value);
+      syncCodeBlocks(value);
+    };
+
+    host.addEventListener(TAB_STRIP_CHANGE_EVENT, onChange);
+    return () => host.removeEventListener(TAB_STRIP_CHANGE_EVENT, onChange);
+  });
+</script>

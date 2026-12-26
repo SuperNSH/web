@@ -1,0 +1,68 @@
+---
+import { ArrowUpRight, PanelLeft } from "@lucide/astro";
+import { siGithub } from "simple-icons";
+import Container from "#brand/blocks/site/container.astro";
+import BrandIcon from "#brand/components/brand-icon.astro";
+import TabStrip from "#brand/components/tab-strip.astro";
+import Tag from "#brand/components/tag.astro";
+import { buildLibrarySubNav, type LibraryDocEntry } from "#src/lib/docs-helpers";
+import { libraryRepoUrl, type LibraryRegistryEntry } from "#src/lib/library-registry";
+
+interface Props {
+  lib: LibraryRegistryEntry;
+  version?: string;
+  docs: readonly LibraryDocEntry[];
+  activeTab: "home" | "get-started" | "guides" | "examples" | "api";
+  showDrawerTrigger?: boolean;
+}
+
+const { lib, version = lib.version, docs, activeTab, showDrawerTrigger = false } = Astro.props;
+const items = buildLibrarySubNav(lib, docs);
+const repoUrl = libraryRepoUrl(lib);
+---
+
+<nav aria-label={`${lib.name} navigation`} class="sticky top-(--nav-h,3.5rem) z-30 border-y border-border bg-background/85 backdrop-blur-md">
+  <Container size="wide">
+    <div class="flex items-center justify-between gap-4">
+      <div class="flex min-w-0 flex-1 items-center gap-3">
+        {
+          showDrawerTrigger && (
+            <button
+              type="button"
+              data-docs-drawer-open
+              aria-label="Open docs navigation"
+              class="inline-flex shrink-0 items-center gap-1 rounded-control border border-border px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted lg:hidden"
+            >
+              <PanelLeft class="size-4" aria-hidden="true" />
+              <span>Menu</span>
+            </button>
+          )
+        }
+        <div class="hidden shrink-0 items-center gap-2 border-e border-border pe-4 sm:flex">
+          <span class="font-heading text-sm font-semibold text-foreground">{lib.name}</span>
+          <Tag tone={lib.tone} variant="outline">v{version}</Tag>
+        </div>
+        <div class="min-w-0 flex-1 overflow-x-auto">
+          <TabStrip
+            variant="line"
+            driver="route"
+            label={`${lib.name} sections`}
+            value={activeTab}
+            items={items}
+          />
+        </div>
+      </div>
+
+      <a
+        href={repoUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hidden shrink-0 items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground lg:inline-flex"
+      >
+        <BrandIcon icon={siGithub} class="size-4" />
+        <span>{lib.repo}</span>
+        <ArrowUpRight class="size-4" aria-hidden="true" />
+      </a>
+    </div>
+  </Container>
+</nav>

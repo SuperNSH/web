@@ -1,0 +1,10 @@
+---
+import ShellParts from "./shell-parts.astro";
+import type { CommandProps } from "@hmziqrs/brand-core/props";
+
+type Props = CommandProps;
+
+const { command, ...rest} = Astro.props;
+---
+
+<code dir="ltr" class="font-mono text-start" data-slot="command" {...rest}><span class="text-brand-ink select-none">$ </span><ShellParts command={command} /></code>

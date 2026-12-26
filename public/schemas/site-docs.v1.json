@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://supernsh.dev/schemas/site-docs.v1.json",
+  "title": "SuperNSH Site Docs Manifest (v1)",
+  "description": "Public documentation manifest for a SuperNSH library repository.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["slug", "name", "shortName", "tagline", "surface", "install", "targets", "groups"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "slug": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "shortName": { "type": "string", "minLength": 1 },
+    "tagline": { "type": "string", "minLength": 10 },
+    "surface": { "type": "string", "enum": ["Rust + TSX", "Rust + CLI", "Rust", "TSX", "CLI", "Template"] },
+    "install": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tsx": { "type": "string", "minLength": 1 },
+        "rust": { "type": "string", "minLength": 1 }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": ["macOS", "iOS", "Android", "Windows", "Linux", "Web"]
+      }
+    },
+    "features": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "body"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "body": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "examples": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "file", "displayFile", "lang"],
+        "properties": {
+          "label": { "type": "string", "minLength": 1 },
+          "file": { "type": "string", "minLength": 1 },
+          "displayFile": { "type": "string", "minLength": 1 },
+          "lang": { "type": "string", "enum": ["typescript", "rust", "bash", "json", "toml", "text"] }
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "tab", "items"],
+        "properties": {
+          "label": { "type": "string", "minLength": 1 },
+          "tab": { "type": "string", "enum": ["get-started", "guides", "examples", "api"] },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["slug", "file", "title"],
+              "properties": {
+                "slug": { "type": "string", "minLength": 1 },
+                "file": { "type": "string", "minLength": 1 },
+                "title": { "type": "string", "minLength": 1 },
+                "lang": { "type": "string", "enum": ["rust", "tsx", "both"] },
+                "badge": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

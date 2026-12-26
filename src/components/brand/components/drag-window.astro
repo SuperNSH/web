@@ -1,0 +1,133 @@
+---
+import type { DragWindowProps } from "@hmziqrs/brand-core/props";
+import { Move } from "@lucide/astro";
+import { cn, pageId } from "#brand/brand-utils.ts";
+import Glass from "./glass.astro";
+import WindowChrome from "./window-chrome.astro";
+import { brandkit_kit_drag_window_drag } from "$paraglide/messages/brandkit_kit_drag_window_drag.js";
+import { brandkit_kit_drag_window_handle } from "$paraglide/messages/brandkit_kit_drag_window_handle.js";
+import { brandkit_kit_drag_window_help } from "$paraglide/messages/brandkit_kit_drag_window_help.js";
+import { brandkit_kit_drag_window_role } from "$paraglide/messages/brandkit_kit_drag_window_role.js";
+
+interface Props extends DragWindowProps {
+  class?: string;
+}
+
+const { title, drag = true, bounds = "[data-window-bounds]", labels, class: className, ...rest} = Astro.props;
+const helpId = pageId(Astro.locals, "drag-window-help");
+const t = {
+  drag: labels?.drag ?? brandkit_kit_drag_window_drag(),
+  handle: labels?.handle ?? ((name: string) => brandkit_kit_drag_window_handle({ title: name })),
+  role: labels?.role ?? brandkit_kit_drag_window_role(),
+  help: labels?.help ?? brandkit_kit_drag_window_help(),
+};
+---
+
+<figure data-slot="drag-window" data-bounds={bounds} class={cn("group/window relative m-0 data-[held]:z-30", className)} {...rest}>
+  {drag && <span id={helpId} class="sr-only">{t.help}</span>}
+  <Glass
+    class="overflow-hidden rounded-overlay border border-background/25 shadow-overlay transition-shadow duration-200 motion-reduce:transition-none dark:border-foreground/25"
+  >
+    <WindowChrome
+      title={title}
+      role={drag ? "button" : "presentation"}
+      tabindex={drag ? 0 : undefined}
+      aria-roledescription={drag ? t.role : undefined}
+      aria-label={drag ? `${t.handle(title)} ${t.drag}` : undefined}
+      aria-describedby={drag ? helpId : undefined}
+      data-drag-handle={drag || undefined}
+      class={cn("font-mono", drag && "cursor-grab touch-none outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:cursor-grabbing")}
+    >
+      <Fragment slot="actions">
+        {drag && (
+          <span class="inline-flex items-center gap-2 text-xs">
+            <Move class="lucide size-4" />
+            <span class="hidden sm:inline">{t.drag}</span>
+          </span>
+        )}
+      </Fragment>
+    </WindowChrome>
+    <slot />
+  </Glass>
+</figure>
+
+<script>
+  import { isIslandOwned } from "@hmziqrs/brand-core/interactive";
+  import { dragClamp, dragRoom } from "@hmziqrs/brand-core/changelog";
+
+  type Hold = { box: HTMLElement; px: number; py: number; x: number; y: number; room: ReturnType<typeof dragRoom> };
+  type Offset = { x: number; y: number };
+  let hold: Hold | null = null;
+
+  const STEP = 8;
+  const LARGE_STEP = 40;
+  const KEY_MOVES: Record<string, [number, number]> = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  };
+
+  const at = (box: HTMLElement): Offset => ({ x: Number(box.dataset.x ?? 0), y: Number(box.dataset.y ?? 0) });
+  const place = (box: HTMLElement, x: number, y: number) => {
+    box.dataset.x = String(x);
+    box.dataset.y = String(y);
+    box.style.translate = x || y ? `${x}px ${y}px` : "";
+  };
+  const release = () => {
+    hold?.box.removeAttribute("data-held");
+    hold = null;
+  };
+  const windowOf = (target: EventTarget | null) => {
+    const handle = (target instanceof Element ? target : null)?.closest?.<HTMLElement>("[data-drag-handle]");
+    return handle?.closest<HTMLElement>("[data-slot='drag-window']") ?? null;
+  };
+  const roomOf = (box: HTMLElement, offset: Offset) => {
+    const host = box.closest<HTMLElement>(box.dataset.bounds ?? "[data-window-bounds]") ?? box.parentElement;
+    return host ? dragRoom(host.getBoundingClientRect(), box.getBoundingClientRect(), offset) : null;
+  };
+
+  document.addEventListener("pointerdown", (event) => {
+    if (event.target instanceof Element && isIslandOwned(event.target)) return;
+    const handle = (event.target instanceof Element ? event.target : null)?.closest?.<HTMLElement>("[data-drag-handle]");
+    const box = windowOf(event.target);
+    if (!handle || !box || event.button !== 0) return;
+    const now = at(box);
+    const room = roomOf(box, now);
+    if (!room) return;
+    hold = { box, px: event.clientX, py: event.clientY, ...now, room };
+    box.setAttribute("data-held", "");
+    handle.setPointerCapture(event.pointerId);
+  });
+  document.addEventListener("pointermove", (event) => {
+    if (!hold) return;
+    const { box, px, py, x, y, room } = hold;
+    place(box, dragClamp(x + event.clientX - px, room.left, room.right), dragClamp(y + event.clientY - py, room.top, room.bottom));
+  });
+  document.addEventListener("pointerup", release);
+  document.addEventListener("pointercancel", release);
+  document.addEventListener("dblclick", (event) => {
+    if (event.target instanceof Element && isIslandOwned(event.target)) return;
+    const box = windowOf(event.target);
+    if (box) place(box, 0, 0);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented) return;
+    if (event.target instanceof Element && isIslandOwned(event.target)) return;
+    const box = windowOf(event.target);
+    if (!box) return;
+    if (event.key === "Home") {
+      event.preventDefault();
+      place(box, 0, 0);
+      return;
+    }
+    const move = KEY_MOVES[event.key];
+    if (!move) return;
+    const now = at(box);
+    const room = roomOf(box, now);
+    if (!room) return;
+    const step = event.shiftKey ? LARGE_STEP : STEP;
+    event.preventDefault();
+    place(box, dragClamp(now.x + move[0] * step, room.left, room.right), dragClamp(now.y + move[1] * step, room.top, room.bottom));
+  });
+</script>

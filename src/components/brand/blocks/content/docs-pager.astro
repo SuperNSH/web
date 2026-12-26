@@ -1,0 +1,38 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { cn } from "#brand/brand-utils.ts";
+import PagerLink from "#brand/components/pager-link.astro";
+import type { DocsPagerProps } from "@hmziqrs/brand-core/props";
+import { brandkit_kit_docs_pager } from "$paraglide/messages/brandkit_kit_docs_pager.js";
+import { brandkit_common_previous } from "$paraglide/messages/brandkit_common_previous.js";
+import { brandkit_common_next } from "$paraglide/messages/brandkit_common_next.js";
+
+interface Props extends DocsPagerProps, Omit<HTMLAttributes<"div">, keyof DocsPagerProps | "class"> {
+  class?: string;
+}
+
+const { prev, next, labels, class: className, ...rest } = Astro.props;
+const label = labels?.label ?? brandkit_kit_docs_pager();
+const previousLabel = labels?.previous ?? brandkit_common_previous();
+const nextLabel = labels?.next ?? brandkit_common_next();
+const card = "min-w-0 w-full flex-col gap-2 rounded-card p-6 ring-1 ring-foreground/10 transition-shadow hover:ring-primary/50 motion-reduce:transition-none";
+---
+
+{
+  (prev || next) && (
+    <nav {...rest} data-slot="docs-pager" aria-label={label} class={cn("@container", className)}>
+      <div class="grid grid-cols-1 gap-4 @md:grid-cols-2">
+        {prev && (
+          <PagerLink href={prev.href} kind="prev" label={previousLabel} class={cn(card, "items-start")}>
+            <b class="font-medium text-foreground [overflow-wrap:anywhere]">{prev.title}</b>
+          </PagerLink>
+        )}
+        {next && (
+          <PagerLink href={next.href} kind="next" label={nextLabel} class={cn(card, "items-end text-end @md:col-start-2")}>
+            <b class="font-medium text-foreground [overflow-wrap:anywhere]">{next.title}</b>
+          </PagerLink>
+        )}
+      </div>
+    </nav>
+  )
+}

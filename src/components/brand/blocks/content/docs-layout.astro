@@ -1,0 +1,307 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { Pencil } from "@lucide/astro";
+import { formatDate, isoDate } from "@hmziqrs/brand-core/format";
+import { applyTrailingSlash } from "@hmziqrs/brand-core/paths";
+import { docsForLocale, docsHref, docsNeighboursV2, docsSearchItems, docsTrail } from "@hmziqrs/brand-core/docs-reference";
+import type { DocsLayoutProps } from "@hmziqrs/brand-core/props";
+import { cn } from "#brand/brand-utils.ts";
+import { site as config } from "#brand/site.ts";
+import { getLocale } from "$paraglide/runtime.js";
+import { brandkit_kit_docs_copy_heading_link } from "$paraglide/messages/brandkit_kit_docs_copy_heading_link.js";
+import { brandkit_kit_docs_edit } from "$paraglide/messages/brandkit_kit_docs_edit.js";
+import { brandkit_kit_docs_github } from "$paraglide/messages/brandkit_kit_docs_github.js";
+import { brandkit_kit_docs_menu } from "$paraglide/messages/brandkit_kit_docs_menu.js";
+import { brandkit_kit_docs_reviewed } from "$paraglide/messages/brandkit_kit_docs_reviewed.js";
+import { brandkit_kit_docs_updated } from "$paraglide/messages/brandkit_kit_docs_updated.js";
+import { brandkit_kit_post_contents } from "$paraglide/messages/brandkit_kit_post_contents.js";
+import CopyButton from "#brand/components/copy-button.astro";
+import LocalizedHead from "#brand/components/localized-head.astro";
+import NavBar from "#brand/components/nav-bar.astro";
+import SiteFooter from "#brand/components/site-footer.astro";
+import Tag from "#brand/components/tag.astro";
+import Container from "#brand/blocks/site/container.astro";
+import SiteLayout from "#brand/blocks/site/site-layout.astro";
+import Prose from "#brand/blocks/site/prose.astro";
+import DocsHeader from "./docs-header.astro";
+import DocsPager from "./docs-pager.astro";
+import PostContents from "./post-contents.astro";
+import DocsSearch from "./docs-search.astro";
+import DocsSidebar from "./docs-sidebar.astro";
+import DocsTitle from "./docs-title.astro";
+import ReadingShell from "./reading-shell.astro";
+
+interface Props extends Omit<DocsLayoutProps, "trail" | "prev" | "next">, Omit<HTMLAttributes<"div">, keyof DocsLayoutProps | "class"> {
+  trail?: DocsLayoutProps["trail"];
+  prev?: DocsLayoutProps["prev"];
+  next?: DocsLayoutProps["next"];
+  class?: string;
+}
+
+const {
+  site,
+  page,
+  locale,
+  toc,
+  trail,
+  prev,
+  next,
+  homeHref,
+  versions,
+  searchIndexUrl,
+  chrome = true,
+  path,
+  meta,
+  nav = {},
+  footer = {},
+  labels,
+  class: className,
+  ...rest
+} = Astro.props as Props;
+
+const resolvedLocale = locale ?? page.locale ?? getLocale();
+const localized = docsForLocale({ ...site, trailingSlash: site.trailingSlash ?? config.trailingSlash }, resolvedLocale);
+const slashed = <T extends { href?: string }>(link: T): T => (link.href ? { ...link, href: applyTrailingSlash(link.href, localized.trailingSlash) } : link);
+const hrefForSlug = (slug: string) => docsHref(localized, resolvedLocale, slug);
+const home = homeHref ?? site.homeHref ?? hrefForSlug("");
+const versionsResolved = versions ?? site.versions;
+const trailResolved = (trail ?? docsTrail(localized, page)).map(slashed);
+const neighbours = prev || next ? { prev: prev && slashed(prev), next: next && slashed(next) } : docsNeighboursV2(localized, page);
+const tocResolved = [...(toc ?? [])];
+const groupText = page.group ?? (page.groupPath?.length ? page.groupPath.join(" / ") : "");
+const ordered = localized.order.map((slug) => localized.pages[slug]).filter(Boolean);
+const searchItems = docsSearchItems(ordered, resolvedLocale, (entry) => hrefForSlug(entry.slug));
+const siteNav = nav !== false && (nav.links ?? config.nav).length > 0 ? nav : undefined;
+const searchHtml = Astro.slots.has("search") ? (await Astro.slots.render("search")).trim() : "";
+const menuLabel = labels?.sidebar?.label ?? brandkit_kit_docs_menu();
+const updatedText = page.updated
+  ? (labels?.updated?.(formatDate(page.updated, { locale: resolvedLocale })) ??
+    brandkit_kit_docs_updated({ date: formatDate(page.updated, { locale: resolvedLocale }) }))
+  : undefined;
+const reviewedText = page.reviewed
+  ? (labels?.reviewed?.(formatDate(page.reviewed, { locale: resolvedLocale })) ??
+    brandkit_kit_docs_reviewed({ date: formatDate(page.reviewed, { locale: resolvedLocale }) }))
+  : undefined;
+const metaDescription = page.desc ?? page.lede;
+const visibleLede = page.desc && page.lede && page.desc !== page.lede ? page.lede : undefined;
+const editHref = page.edit ?? (site.github ? site.github : undefined);
+const editText = page.edit
+  ? (labels?.edit ?? brandkit_kit_docs_edit())
+  : (labels?.github?.(site.product) ?? brandkit_kit_docs_github({ product: site.product }));
+const contentsLabel = labels?.contents ?? brandkit_kit_post_contents();
+const copyHeadingLabel = labels?.copyHeadingLink ?? brandkit_kit_docs_copy_heading_link();
+const pathResolved = applyTrailingSlash(path ?? Astro.url.pathname, config.trailingSlash);
+const alternateLocales = page.alternates?.map((alternate) => alternate.locale);
+---
+
+<SiteLayout
+  head={{ title: page.title, description: metaDescription, canonical: false, pathname: pathResolved, ...meta }}
+  path={pathResolved}
+  rhythm="flush"
+  nav={false}
+  footer={false}
+>
+  <Fragment slot="head">
+    <LocalizedHead path={pathResolved} locale={resolvedLocale} locales={alternateLocales} />
+    {Astro.slots.has("head") && <slot name="head" />}
+  </Fragment>
+  {
+    chrome &&
+      (Astro.slots.has("header") ? (
+        <slot name="header" slot="header" />
+      ) : siteNav ? (
+        <NavBar slot="header" currentPath={pathResolved} data-pagefind-ignore {...siteNav}>
+          {Astro.slots.has("product") && <slot name="product" slot="start" />}
+          <Fragment slot="end">
+            {searchHtml ? (
+              <Fragment set:html={searchHtml} />
+            ) : (
+              <DocsSearch items={searchItems} locale={resolvedLocale} indexUrl={searchIndexUrl} labels={labels?.search} />
+            )}
+            {Astro.slots.has("nav-end") && <slot name="nav-end" />}
+          </Fragment>
+        </NavBar>
+      ) : nav === false ? null : (
+        <DocsHeader
+          slot="header"
+          product={site.product}
+          homeHref={home}
+          github={site.github}
+          versions={versionsResolved}
+          locale={resolvedLocale}
+          searchItems={searchItems}
+          searchIndexUrl={searchIndexUrl}
+          labels={{ version: labels?.version, github: labels?.github, search: labels?.search }}
+        >
+          {Astro.slots.has("product") && <slot name="product" slot="product" />}
+          {searchHtml && <Fragment slot="search" set:html={searchHtml} />}
+          {Astro.slots.has("nav-end") && <slot name="nav-end" slot="nav-end" />}
+        </DocsHeader>
+      ))
+  }
+  {
+    chrome && (
+      <Fragment slot="footer">
+        <div data-slot="docs-footer" data-pagefind-ignore>
+          {Astro.slots.has("footer") ? (
+            <slot name="footer" />
+          ) : (
+            footer && (
+              <SiteFooter {...footer}>
+                {Astro.slots.has("legal") && <slot name="legal" slot="legal" />}
+                {Astro.slots.has("legalAfter") && <slot name="legalAfter" slot="legalAfter" />}
+              </SiteFooter>
+            )
+          )}
+        </div>
+      </Fragment>
+    )
+  }
+  {Astro.slots.has("after") && <slot name="after" slot="after" />}
+
+  <div
+    {...rest}
+    data-slot="docs-layout"
+    data-copy-heading-label={copyHeadingLabel}
+    class={cn("relative", className)}
+    style="--docs-top: calc(var(--nav-h, 3.5rem) + 1rem)"
+  >
+    <Container size="wide">
+      <ReadingShell labels={{ menu: menuLabel, contents: contentsLabel }}>
+        <Fragment slot="start">
+          {
+            chrome && (
+              <DocsSidebar
+                menu={localized.menu}
+                currentSlug={page.slug}
+                hrefForSlug={hrefForSlug}
+                homeHref={home}
+                versions={versionsResolved}
+                labels={labels?.sidebar}
+              />
+            )
+          }
+        </Fragment>
+        <Fragment slot="leading">
+          {groupText && <span class="sr-only" data-pagefind-ignore data-pagefind-meta="group">{groupText}</span>}
+          <span class="sr-only" data-pagefind-ignore data-pagefind-meta="locale" data-pagefind-filter={`locale:${resolvedLocale}`}>{resolvedLocale}</span>
+          <DocsTitle title={page.title} lede={visibleLede} trail={trailResolved} seed={site.product} thin />
+          {
+            (page.applies || updatedText || reviewedText) && (
+              <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+                {page.applies && (
+                  <Tag tone="brand" marker>
+                    {page.applies}
+                  </Tag>
+                )}
+                {updatedText && <span>{page.updated ? <time datetime={isoDate(page.updated)}>{updatedText}</time> : updatedText}</span>}
+                {reviewedText && <span>{page.reviewed ? <time datetime={isoDate(page.reviewed)}>{reviewedText}</time> : reviewedText}</span>}
+              </div>
+            )
+          }
+        </Fragment>
+        {
+          tocResolved.length > 0 && (
+            <Fragment slot="mobile-end">
+              <PostContents items={tocResolved} variant="inline" />
+            </Fragment>
+          )
+        }
+        <Prose copy class="mt-8" data-docs-prose>
+          <slot />
+        </Prose>
+        <div data-docs-copy-holder hidden>
+          <CopyButton text="" />
+        </div>
+        {Astro.slots.has("after-body") && (
+          <div class="mt-8">
+            <slot name="after-body" />
+          </div>
+        )}
+        <div class="mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t pt-6 text-sm text-muted-foreground">
+          {
+            editHref ? (
+              <a href={editHref} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-control outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+                <Pencil class="size-4" aria-hidden="true" />
+                {editText}
+              </a>
+            ) : (
+              <span />
+            )
+          }
+          <span class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {updatedText && <span>{page.updated ? <time datetime={isoDate(page.updated)}>{updatedText}</time> : updatedText}</span>}
+            {reviewedText && <span>{page.reviewed ? <time datetime={isoDate(page.reviewed)}>{reviewedText}</time> : reviewedText}</span>}
+          </span>
+        </div>
+        <DocsPager class="mt-8" prev={neighbours.prev} next={neighbours.next} labels={labels?.pager} />
+        {
+          Astro.slots.has("related") && (
+            <div class="mt-8">
+              <slot name="related" />
+            </div>
+          )
+        }
+
+        <Fragment slot="end">
+          {
+            chrome && (
+              <div>
+                {tocResolved.length > 0 && <PostContents items={tocResolved} variant="rail" labels={{ contents: contentsLabel }} />}
+              </div>
+            )
+          }
+        </Fragment>
+      </ReadingShell>
+    </Container>
+  </div>
+</SiteLayout>
+
+<style is:global>
+  @media print {
+    body:has([data-slot="docs-layout"]) [data-slot="nav-bar"],
+    [data-slot="docs-header"],
+    [data-slot="docs-footer"] {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+
+  mountEach<HTMLElement>("[data-slot='docs-layout']", (root) => {
+    const holder = root.querySelector<HTMLElement>("[data-docs-copy-holder]");
+    const source = holder
+      ? [...holder.children].find((el) => el.matches("[data-slot='copy-button']") || el.querySelector("[data-slot='copy-button']"))
+      : undefined;
+    const label = root.dataset.copyHeadingLabel ?? "";
+    const wraps: HTMLElement[] = [];
+    const headings: HTMLElement[] = [];
+    const prose = root.querySelector<HTMLElement>("[data-docs-prose]");
+    if (source) {
+      for (const heading of prose?.querySelectorAll<HTMLElement>("h2[id], h3[id]") ?? []) {
+        heading.classList.add("group", "relative");
+        headings.push(heading);
+        if (heading.querySelector("[data-docs-heading-copy]")) continue;
+        const wrap = document.createElement("span");
+        wrap.dataset.docsHeadingCopy = "";
+        wrap.className =
+          "absolute top-1 start-0 max-md:-ms-6 md:-ms-8 max-md:[&>*]:size-6 inline-flex opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none print:hidden";
+        const clone = source.cloneNode(true) as HTMLElement;
+        const target = clone.matches("[data-slot='copy-button']") ? clone : clone.querySelector<HTMLElement>("[data-slot='copy-button']");
+        if (!target) continue;
+        target.dataset.copyText = location.origin + location.pathname + "#" + heading.id;
+        target.dataset.copyLabel = label;
+        target.setAttribute("aria-label", label);
+        wrap.append(clone);
+        heading.append(wrap);
+        wraps.push(wrap);
+      }
+    }
+    return () => {
+      for (const wrap of wraps) wrap.remove();
+      for (const heading of headings) heading.classList.remove("group", "relative");
+    };
+  }, { skipIslands: true });
+</script>

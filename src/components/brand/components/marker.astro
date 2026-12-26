@@ -1,0 +1,19 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import { cn, styleText } from "#brand/brand-utils.ts";
+import type { MarkerProps } from "@hmziqrs/brand-core/props";
+
+interface Props extends Omit<HTMLAttributes<"i">, "style">, MarkerProps {
+  style?: string | Record<string, string>;
+}
+
+const { filled = false, class: className, style, ...rest } = Astro.props;
+---
+
+<i
+  data-slot="marker"
+  aria-hidden="true"
+  class={cn("inline-block size-2.25 shrink-0 rounded-full border-[1.75px] border-current", filled && "bg-current", className)}
+  style={styleText(style)}
+  {...rest}
+></i>

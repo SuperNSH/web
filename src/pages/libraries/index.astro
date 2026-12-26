@@ -1,0 +1,151 @@
+---
+import { getCollection } from "astro:content";
+import { ArrowRight } from "@lucide/astro";
+import Site from "#src/layouts/Site.astro";
+import PageIntro from "#brand/blocks/site/page-intro.astro";
+import Section from "#brand/blocks/site/section.astro";
+import OutlineCard from "#brand/blocks/site/outline-card.astro";
+import DocsSearch from "#brand/blocks/content/docs-search.astro";
+import TabStrip from "#brand/components/tab-strip.astro";
+import Tag from "#brand/components/tag.astro";
+import { Button } from "#brand/starwind/button/index.ts";
+import { buildSearchItems } from "#src/lib/docs-helpers";
+import {
+  librariesByCategory,
+  libraryCategories,
+  libraryDocHref,
+  libraryHomeHref,
+  libraryRegistry,
+} from "#src/lib/library-registry";
+
+const allDocs = await getCollection("libraryDocs");
+const searchItems = buildSearchItems(allDocs);
+
+const tabItems = [
+  { value: "all", label: "All", count: libraryRegistry.length },
+  ...libraryCategories.map((cat) => ({
+    value: cat.id,
+    label: cat.label,
+    count: librariesByCategory(cat.id).length,
+  })),
+];
+---
+
+<Site
+  head={{
+    title: "Libraries · SuperNSH",
+    description:
+      "Browse all 34 MIT-licensed dual Rust and TSX libraries in the SuperNSH ecosystem under one unified docs hub.",
+  }}
+>
+  <DocsSearch slot="nav-end" items={searchItems} hotkey slash />
+
+  <Section pad="section">
+    <PageIntro
+      title="SuperNSH Libraries"
+      accent="Libraries"
+      lede="Every dual Rust and TSX module in the SuperNSH ecosystem, with docs pulled directly from each library repository under one roof."
+      note={`${libraryRegistry.length} libraries · 6 native targets · MIT licensed`}
+    />
+
+    <div class="pt-8">
+      <TabStrip
+        variant="segmented"
+        driver="panel"
+        label="Filter libraries by category"
+        value="all"
+        items={tabItems}
+      >
+        <div slot="panel-all" class="flex flex-col gap-12 pt-6">
+          {
+            libraryCategories.map((cat) => (
+              <div class="flex flex-col gap-4">
+                <div class="flex flex-col gap-1">
+                  <h2 class="font-heading text-xl font-semibold text-foreground">{cat.label}</h2>
+                  <p class="text-sm text-muted-foreground">{cat.summary}</p>
+                </div>
+                <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {librariesByCategory(cat.id).map((lib) => (
+                    <OutlineCard class="flex flex-col justify-between gap-4 p-6 text-start">
+                      <div class="flex flex-col gap-3">
+                        <div class="flex items-center justify-between gap-2">
+                          <a
+                            href={libraryHomeHref(lib.slug)}
+                            class="font-heading text-base font-semibold text-foreground transition-colors hover:text-primary"
+                          >
+                            {lib.name}
+                          </a>
+                          <Tag tone={lib.tone} variant="outline">v{lib.version}</Tag>
+                        </div>
+                        <p class="text-sm text-muted-foreground">{lib.tagline}</p>
+                      </div>
+                      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
+                        <span class="font-mono text-muted-foreground">{lib.surface}</span>
+                        <div class="flex items-center gap-3 font-medium">
+                          <a href={libraryHomeHref(lib.slug)} class="text-foreground transition-colors hover:text-primary">
+                            Home
+                          </a>
+                          <a href={libraryDocHref(lib.slug, "overview")} class="text-primary transition-colors hover:underline">
+                            Docs
+                          </a>
+                        </div>
+                      </div>
+                    </OutlineCard>
+                  ))}
+                </div>
+              </div>
+            ))
+          }
+        </div>
+
+        {
+          libraryCategories.map((cat) => (
+            <div slot={`panel-${cat.id}`} class="flex flex-col gap-4 pt-6">
+              <p class="text-sm text-muted-foreground">{cat.summary}</p>
+              <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {librariesByCategory(cat.id).map((lib) => (
+                  <OutlineCard class="flex flex-col justify-between gap-4 p-6 text-start">
+                    <div class="flex flex-col gap-3">
+                      <div class="flex items-center justify-between gap-2">
+                        <a
+                          href={libraryHomeHref(lib.slug)}
+                          class="font-heading text-base font-semibold text-foreground transition-colors hover:text-primary"
+                        >
+                          {lib.name}
+                        </a>
+                        <Tag tone={lib.tone} variant="outline">v{lib.version}</Tag>
+                      </div>
+                      <p class="text-sm text-muted-foreground">{lib.tagline}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
+                      <span class="font-mono text-muted-foreground">{lib.surface}</span>
+                      <div class="flex items-center gap-3 font-medium">
+                        <a href={libraryHomeHref(lib.slug)} class="text-foreground transition-colors hover:text-primary">
+                          Home
+                        </a>
+                        <a href={libraryDocHref(lib.slug, "overview")} class="text-primary transition-colors hover:underline">
+                          Docs
+                        </a>
+                      </div>
+                    </div>
+                  </OutlineCard>
+                ))}
+              </div>
+            </div>
+          ))
+        }
+      </TabStrip>
+    </div>
+  </Section>
+
+  <Section band="orange" title="New to Native Shell? Start with nsh-starter." layout="center" pad="section">
+    <div class="flex flex-wrap justify-center gap-3">
+      <Button href="/starter/latest/" size="lg">
+        Open nsh-starter<ArrowRight data-icon="inline-end" />
+      </Button>
+      <Button href="/query/latest/docs/overview/" size="lg" variant="outline">
+        Read nsh-query docs
+      </Button>
+    </div>
+  </Section>
+</Site>

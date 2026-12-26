@@ -1,0 +1,61 @@
+:root,
+.light {
+  --brand: oklch(0.51 0.23 283);
+  --on-brand: oklch(0.99 0 0);
+  --brand-ink: oklch(0.46 0.22 283);
+  --brand-display: var(--brand-ink);
+  --primary: var(--brand);
+  --primary-foreground: var(--on-brand);
+  --ring: var(--brand-ink);
+  --mark-square: var(--brand);
+  --band-brand-muted: color-mix(in oklab, var(--foreground) 12%, var(--brand));
+  --band-orange-muted: var(--band-brand-muted);
+  --code-token-keyword: var(--brand-ink);
+}
+
+.dark,
+[data-variant="glass-dark"] {
+  --brand: oklch(0.71 0.21 286);
+  --on-brand: oklch(0.145 0 0);
+  --brand-ink: oklch(0.78 0.18 286);
+  --brand-display: var(--brand-ink);
+  --primary: var(--brand);
+  --primary-foreground: var(--on-brand);
+  --ring: var(--brand-ink);
+  --mark-square: var(--brand);
+  --band-brand-muted: color-mix(in oklab, var(--foreground) 12%, var(--brand));
+  --band-orange-muted: var(--band-brand-muted);
+  --code-token-keyword: var(--brand-ink);
+}
+
+.dark [data-slot="heat-field"] [data-heat-hot] {
+  color: oklch(0.84 0.14 205);
+}
+
+.hero-scrim-center {
+  background:
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--background) 38%, transparent) 0%,
+      transparent 12%
+    ),
+    linear-gradient(
+      to top,
+      var(--background) 0%,
+      color-mix(in oklab, var(--background) 52%, transparent) 7%,
+      transparent 18%
+    ),
+    radial-gradient(
+      ellipse 44% 38% at 50% 50%,
+      color-mix(in oklab, var(--background) 74%, transparent) 0%,
+      color-mix(in oklab, var(--background) 44%, transparent) 48%,
+      color-mix(in oklab, var(--background) 12%, transparent) 76%,
+      transparent 100%
+    );
+}
+
+.hero-copy-shadow {
+  text-shadow:
+    0 2px 24px color-mix(in oklab, var(--background) 85%, transparent),
+    0 1px 6px color-mix(in oklab, var(--background) 70%, transparent);
+}

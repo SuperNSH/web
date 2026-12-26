@@ -1,0 +1,87 @@
+---
+import type { BlogIndexProps } from "@hmziqrs/brand-core/props";
+import { cn } from "#brand/brand-utils.ts";
+import { site } from "#brand/site.ts";
+import { brandkit_common_all } from "$paraglide/messages/brandkit_common_all.js";
+import { brandkit_kit_topics_search } from "$paraglide/messages/brandkit_kit_topics_search.js";
+import type { Root } from "#brand/types.ts";
+import Container from "#brand/blocks/site/container.astro";
+import PageIntro from "#brand/blocks/site/page-intro.astro";
+import SearchBox from "#brand/blocks/site/search-box.astro";
+import TopicChips from "#brand/blocks/site/topic-chips.astro";
+import PostList from "./post-list.astro";
+
+type Props = Root<"section", BlogIndexProps>;
+
+const { posts, topics, title, lede, tone, search, labels, class: className, ...rest } = Astro.props;
+const toneOf = (topic: string) => tone?.(topic) ?? site.topicTone(topic);
+const all = labels?.all ?? brandkit_common_all();
+const searchLabel = search ?? labels?.search ?? brandkit_kit_topics_search();
+---
+
+<section {...rest} data-slot="blog-index" data-all={all} class={cn("pt-16 pb-32 md:pt-24", className)}>
+  <Container size="wide">
+    {
+      title !== undefined ? (
+        <PageIntro title={title} lede={lede} />
+      ) : (
+        <PageIntro lede={lede}>
+          <Fragment slot="title"><slot name="title" /></Fragment>
+          {Astro.slots.has("lede") && <Fragment slot="lede"><slot name="lede" /></Fragment>}
+        </PageIntro>
+      )
+    }
+  </Container>
+  <Container size="wide" class="mt-12">
+    <div class="mb-8 flex flex-wrap items-center gap-3">
+      <div data-blog-index-search class="contents">
+        <SearchBox label={searchLabel} class="w-auto min-w-64" />
+      </div>
+      <TopicChips items={[all, ...topics]} value={all} tone={(t) => (t === all ? undefined : toneOf(t))} />
+    </div>
+    <PostList posts={posts} tone={tone} promote />
+  </Container>
+</section>
+
+<script>
+  import { isIslandOwned } from "@hmziqrs/brand-core/interactive";
+  function postHit(el: HTMLElement, q: string, topic: string, all: string): boolean {
+    if (topic !== all && el.dataset.topic !== topic) return false;
+    return !q || (el.dataset.search ?? "").includes(q);
+  }
+
+  function apply(root: HTMLElement) {
+    const list = root.querySelector<HTMLElement>("[data-slot='post-list']");
+    if (!list) return;
+    const q = (root.querySelector<HTMLInputElement>("[data-blog-index-search] input")?.value ?? "").trim().toLowerCase();
+    const all = root.dataset.all ?? "";
+    const topic = root.querySelector<HTMLElement>("[data-slot='topic-chips']")?.dataset.value ?? all;
+    let lead = -1;
+    let shown = 0;
+    for (const el of list.querySelectorAll<HTMLElement>("[data-lead]")) {
+      const i = Number(el.dataset.lead);
+      const hit = postHit(el, q, topic, all);
+      if (hit && lead < 0) lead = i;
+      el.hidden = !(hit && i === lead);
+      list.querySelector<HTMLElement>(`[data-rest="${i}"]`)?.toggleAttribute("hidden", !hit || i === lead);
+      if (hit) shown++;
+    }
+    list.querySelector<HTMLElement>("[data-empty]")?.toggleAttribute("hidden", shown > 0);
+  }
+
+  const indexOf = (target: EventTarget | null) => {
+    const el = target instanceof Element ? target : null;
+    const root = el?.closest<HTMLElement>("[data-slot='blog-index']");
+    return el && root && !isIslandOwned(root) ? { el, root } : null;
+  };
+  document.addEventListener("input", (event) => {
+    if (event.target instanceof Element && isIslandOwned(event.target)) return;
+    const hit = indexOf(event.target);
+    if (hit && hit.el.closest("[data-blog-index-search]")) apply(hit.root);
+  });
+  document.addEventListener("topic-change", (event) => {
+    if (event.target instanceof Element && isIslandOwned(event.target)) return;
+    const hit = indexOf(event.target);
+    if (hit) apply(hit.root);
+  });
+</script>

@@ -1,0 +1,185 @@
+---
+import { Copy, Check, Pencil, X } from "@lucide/astro";
+import DocsSidebar from "#brand/blocks/content/docs-sidebar.astro";
+import DocsTitle from "#brand/blocks/content/docs-title.astro";
+import DocsPager from "#brand/blocks/content/docs-pager.astro";
+import PostContents from "#brand/blocks/content/post-contents.astro";
+import Prose from "#brand/blocks/site/prose.astro";
+import Tag from "#brand/components/tag.astro";
+import { Button } from "#brand/starwind/button/index.ts";
+import LibrarySubNav from "#src/components/library-sub-nav.astro";
+import LibrarySwitcher from "#src/components/library-switcher.astro";
+import DocsRightRail from "#src/components/docs-right-rail.astro";
+import type { DocsMenuGroup, DocsVersion } from "@hmziqrs/brand-core/docs-reference";
+import type { TocItem } from "@hmziqrs/brand-core/vocabulary";
+import type { LibraryDocEntry } from "#src/lib/docs-helpers";
+import {
+  libraryDocHref,
+  libraryHomeHref,
+  type LibraryRegistryEntry,
+} from "#src/lib/library-registry";
+
+interface Props {
+  lib: LibraryRegistryEntry;
+  entry: LibraryDocEntry;
+  libDocs: readonly LibraryDocEntry[];
+  menu: DocsMenuGroup[];
+  versions: DocsVersion[];
+  toc: readonly TocItem[];
+  prev?: { title: string; href: string };
+  next?: { title: string; href: string };
+  rawMarkdown: string;
+}
+
+const { lib, entry, libDocs, menu, versions, toc, prev, next, rawMarkdown } = Astro.props;
+---
+
+<LibrarySubNav lib={lib} version={entry.data.version} docs={libDocs} activeTab={entry.data.tab} showDrawerTrigger={true} />
+
+<div class="mx-auto flex w-full max-w-[100rem] items-start">
+  <aside
+    data-docs-sidebar-drawer
+    class="fixed inset-y-0 start-0 z-50 hidden w-72 overflow-y-auto border-e border-border bg-background p-6 lg:sticky lg:top-28 lg:z-0 lg:block lg:max-h-[calc(100svh-7rem)] lg:w-64 lg:shrink-0 lg:bg-transparent"
+  >
+    <div class="mb-4 flex items-center justify-between lg:hidden">
+      <span class="font-heading text-sm font-semibold text-foreground">{lib.name}</span>
+      <Button variant="ghost" size="sm" data-docs-drawer-close aria-label="Close navigation">
+        <X class="size-4" aria-hidden="true" />
+      </Button>
+    </div>
+    <LibrarySwitcher current={lib} version={entry.data.version} mode="docs" />
+    <DocsSidebar
+      menu={menu}
+      currentSlug={entry.data.slug}
+      hrefForSlug={(slug) => libraryDocHref(lib.slug, slug)}
+      versions={versions}
+      persistenceKey={`supernsh-docs-${lib.slug}`}
+    />
+  </aside>
+
+  <div
+    data-docs-drawer-backdrop
+    class="fixed inset-0 z-40 hidden bg-background/80 backdrop-blur-sm lg:hidden"
+  ></div>
+
+  <div class="flex min-w-0 flex-1 items-start">
+    <div class="mx-auto w-full min-w-0 max-w-[52rem] px-4 py-6 sm:px-6 lg:px-12 lg:py-8">
+      <div class="flex flex-col gap-3">
+        <DocsTitle
+          title={entry.data.title}
+          lede={entry.data.summary}
+          trail={[
+            { label: "Libraries", href: "/libraries/" },
+            { label: lib.name, href: libraryHomeHref(lib.slug) },
+            { label: entry.data.group },
+          ]}
+          seed={lib.slug}
+          thin={true}
+        />
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <Tag tone={lib.tone} variant="outline">{lib.name}</Tag>
+            <Tag variant="outline">v{entry.data.version}</Tag>
+            {entry.data.badge && <Tag variant="outline">{entry.data.badge}</Tag>}
+            <Tag variant="outline">
+              {entry.data.source === "site-docs" ? `${lib.repo}/site-docs` : `${lib.repo}/README.md`}
+            </Tag>
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            data-copy-markdown
+            data-markdown={rawMarkdown}
+          >
+            <Copy class="size-4" data-copy-icon aria-hidden="true" />
+            <Check class="hidden size-4 text-primary" data-copied-icon aria-hidden="true" />
+            <span data-copy-label>Copy page</span>
+          </Button>
+        </div>
+      </div>
+
+      {
+        toc.length > 0 && (
+          <div class="mt-6 xl:hidden">
+            <PostContents items={toc} variant="inline" />
+          </div>
+        )
+      }
+
+      <Prose copy={true} class="mt-8">
+        <slot />
+      </Prose>
+
+      <div class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground">
+        <a
+          href={entry.data.editUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 transition-colors hover:text-foreground"
+        >
+          <Pencil class="size-4" aria-hidden="true" />
+          <span>Edit this page on GitHub</span>
+        </a>
+        <span>Source: {lib.repo}</span>
+      </div>
+
+      <DocsPager class="mt-8" prev={prev} next={next} />
+    </div>
+
+    <aside class="sticky top-28 hidden max-h-[calc(100svh-7rem)] w-56 shrink-0 overflow-y-auto py-8 pe-6 xl:block">
+      {toc.length > 0 && <PostContents items={toc} variant="rail" class="lg:static" />}
+      <div class="mt-8 2xl:hidden">
+        <DocsRightRail toc={[]} />
+      </div>
+    </aside>
+
+    <aside class="sticky top-28 hidden max-h-[calc(100svh-7rem)] w-64 shrink-0 overflow-y-auto border-s border-border px-6 py-8 2xl:block">
+      <DocsRightRail toc={[]} />
+    </aside>
+  </div>
+</div>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+
+  mountEach<HTMLButtonElement>("[data-copy-markdown]", (button) => {
+    const onClick = async () => {
+      const md = button.dataset.markdown ?? "";
+      if (!md) return;
+      try {
+        await navigator.clipboard.writeText(md);
+        const copyIcon = button.querySelector("[data-copy-icon]");
+        const copiedIcon = button.querySelector("[data-copied-icon]");
+        const label = button.querySelector("[data-copy-label]");
+        copyIcon?.classList.add("hidden");
+        copiedIcon?.classList.remove("hidden");
+        if (label) label.textContent = "Copied";
+        window.setTimeout(() => {
+          copyIcon?.classList.remove("hidden");
+          copiedIcon?.classList.add("hidden");
+          if (label) label.textContent = "Copy page";
+        }, 1800);
+      } catch {
+        button.disabled = false;
+      }
+    };
+    button.addEventListener("click", onClick);
+    return () => button.removeEventListener("click", onClick);
+  });
+
+  const drawer = document.querySelector<HTMLElement>("[data-docs-sidebar-drawer]");
+  const backdrop = document.querySelector<HTMLElement>("[data-docs-drawer-backdrop]");
+  const openBtn = document.querySelector<HTMLButtonElement>("[data-docs-drawer-open]");
+  const closeBtn = document.querySelector<HTMLButtonElement>("[data-docs-drawer-close]");
+
+  const toggleDrawer = (open: boolean) => {
+    drawer?.classList.toggle("hidden", !open);
+    backdrop?.classList.toggle("hidden", !open);
+  };
+
+  openBtn?.addEventListener("click", () => toggleDrawer(true));
+  closeBtn?.addEventListener("click", () => toggleDrawer(false));
+  backdrop?.addEventListener("click", () => toggleDrawer(false));
+</script>

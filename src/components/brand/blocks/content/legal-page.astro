@@ -1,0 +1,87 @@
+---
+import { legalOther, toLegalDocument } from "@hmziqrs/brand-core/legal-page";
+import type { LegalPageProps } from "@hmziqrs/brand-core/props";
+import { brandkit_kit_legal_documents } from "$paraglide/messages/brandkit_kit_legal_documents.js";
+import { cn } from "#brand/brand-utils.ts";
+import type { Root } from "#brand/types.ts";
+import { Button } from "#brand/starwind/button/index.ts";
+import LegalDocument from "./legal-document.astro";
+
+type Props = Root<"div", LegalPageProps>;
+
+const { docs, labels, class: className, ...rest } = Astro.props;
+const many = docs.length > 1;
+const documentsLabel = labels?.documents ?? brandkit_kit_legal_documents();
+---
+
+<div data-slot="legal-page" class={cn("flex flex-col", className)} {...rest}>
+  {
+    docs.map((d, di) => {
+      const other = many ? legalOther(docs, d.id) : undefined;
+      return (
+        <LegalDocument doc={toLegalDocument(d)} id={`legal-doc-${d.id}`} data-legal-doc={d.id} hidden={di !== 0}>
+          {
+            many && (
+              <nav slot="nav" aria-label={documentsLabel} class="flex flex-wrap gap-2">
+                {docs.map((t) => (
+                  <Button variant={t.id === d.id ? "secondary" : "ghost"} size="sm" type="button" data-legal-tab={t.id} aria-pressed={t.id === d.id ? "true" : "false"}>
+                    {t.tab}
+                  </Button>
+                ))}
+              </nav>
+            )
+          }
+          {
+            other && (
+              <Button slot="aside" variant="outline" type="button" data-legal-swap={other.id}>
+                {d.other}
+              </Button>
+            )
+          }
+        </LegalDocument>
+      );
+    })
+  }
+</div>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+
+  mountEach<HTMLElement>("[data-slot='legal-page']", (root) => {
+    const show = (id: string, focus = false) => {
+      for (const doc of root.querySelectorAll<HTMLElement>("[data-legal-doc]")) doc.hidden = doc.dataset.legalDoc !== id;
+      const shown = root.querySelector<HTMLElement>(`[data-legal-doc="${CSS.escape(id)}"]`);
+      if (focus) shown?.querySelector<HTMLElement>(`[data-legal-tab="${CSS.escape(id)}"]`)?.focus();
+    };
+
+    const onClick = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const tab = target.closest<HTMLElement>("[data-legal-tab]");
+      if (tab?.dataset.legalTab) return show(tab.dataset.legalTab, true);
+      const swap = target.closest<HTMLElement>("[data-legal-swap]");
+      if (swap?.dataset.legalSwap) {
+        show(swap.dataset.legalSwap);
+        window.scrollTo({ top: root.getBoundingClientRect().top + window.scrollY - 80, behavior: "auto" });
+      }
+    };
+
+    const fromHash = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (!id) return;
+      const doc = document.getElementById(id)?.closest<HTMLElement>("[data-legal-doc]");
+      if (doc?.hidden && doc.dataset.legalDoc && root.contains(doc)) {
+        show(doc.dataset.legalDoc);
+        document.getElementById(id)?.scrollIntoView();
+      }
+    };
+
+    root.addEventListener("click", onClick);
+    window.addEventListener("hashchange", fromHash);
+    fromHash();
+    return () => {
+      root.removeEventListener("click", onClick);
+      window.removeEventListener("hashchange", fromHash);
+    };
+  }, { skipIslands: true });
+</script>
