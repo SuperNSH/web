@@ -115,7 +115,7 @@ async function loadFromManifest(
         tab: group.tab,
         order,
         title: fm.title ?? item.title,
-        summary: fm.summary ?? manifest.tagline,
+        summary: fm.summary || manifest.tagline,
         lang,
         badge,
         editUrl: `https://github.com/${lib.repo}/edit/${lib.branch}/site-docs/${item.file}`,

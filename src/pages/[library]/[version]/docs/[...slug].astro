@@ -56,7 +56,7 @@ const toc = headings
 <Site
   head={{
     title: `${entry.data.title} · ${lib.name} · supernsh`,
-    description: `${lib.name} (${entry.data.group}) — ${entry.data.summary}`,
+    description: [`${lib.name} (${entry.data.group})`, entry.data.summary].filter(Boolean).join(" — "),
   }}
   library={{ lib, version: entry.data.version, docs: libDocs, activeTab: entry.data.tab }}
 >

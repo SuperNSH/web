@@ -108,9 +108,11 @@ const examplesTitle =
       <span hidden data-pagefind-ignore data-pagefind-meta="title">{name}</span>
     </h1>
 
-    <p slot="lede" class="hero-copy-shadow max-w-[36rem] text-lede text-foreground/85">
-      {tagline}
-    </p>
+    {tagline && (
+      <p slot="lede" class="hero-copy-shadow max-w-[36rem] text-lede text-foreground/85">
+        {tagline}
+      </p>
+    )}
 
     <div slot="actions" data-pagefind-ignore class="flex flex-wrap items-center gap-3">
       <Button href={overviewHref} size="lg">

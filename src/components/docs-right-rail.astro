@@ -23,7 +23,7 @@ const { toc } = Astro.props;
             <Tag variant="outline">{link.label}</Tag>
           </div>
           <p class="text-sm font-semibold text-foreground">{link.title}</p>
-          <p class="text-xs text-muted-foreground">{link.body}</p>
+          {link.body && <p class="text-xs text-muted-foreground">{link.body}</p>}
           <span class="text-xs font-medium text-primary">{link.cta}</span>
         </OutlineCard>
       ))
