@@ -2,6 +2,7 @@ import path from "node:path";
 import type { Loader, LoaderContext } from "astro/loaders";
 import { libraryIdentities } from "#src/lib/library-identity";
 import { loadLibraries, readRepoFile, type Library } from "#src/lib/load-libraries";
+import { rewriteRepoRelativeLinks } from "#src/lib/readme-links";
 import { siblingRoot } from "#src/lib/repo-files";
 import type { SiteDocsManifest } from "#src/lib/site-docs-schema";
 
@@ -26,21 +27,6 @@ function parseFrontmatter(raw: string): { data: Record<string, string>; body: st
 
 function stripLeadingH1(markdown: string): string {
   return markdown.replace(/^\s*#\s+[^\r\n]+\r?\n+/, "");
-}
-
-function rewriteRepoRelativeLinks(markdown: string, lib: Library): string {
-  return markdown.replace(
-    /(!?\[[^\]]*\])\(([^)\s]+)\)/g,
-    (match, label: string, rawTarget: string) => {
-      if (/^(https?:|mailto:|tel:|#|\/)/.test(rawTarget)) return match;
-      const clean = rawTarget.replace(/^\.\//, "");
-      if (clean.startsWith("../")) {
-        const sibling = clean.replace(/^\.\.\//, "").split("/")[0];
-        return `${label}(https://github.com/SuperNSH/${sibling})`;
-      }
-      return `${label}(https://github.com/${lib.repo}/blob/${lib.branch}/${clean})`;
-    },
-  );
 }
 
 async function storeMarkdownEntry(
