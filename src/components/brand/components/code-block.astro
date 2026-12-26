@@ -27,9 +27,9 @@ const current = panels[0];
       <TabStrip variant="segmented" driver="panel" label={versionsLabel} items={tabs} value="0" class="gap-0 p-2">
         {panels.map((f, i) => (
           <Fragment slot={`panel-${i}`}>
-            <div class="flex items-start">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-start">
               <pre data-slot="code-panel" dir="ltr" tabindex="0" class="min-w-0 flex-1 overflow-x-auto px-4 py-4 font-mono [tab-size:2] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset text-code text-(--code-foreground)"><code>{f.lines.map((line, j) => (<Fragment><CodeTokens line={line} />{j < f.lines.length - 1 ? "\n" : null}</Fragment>))}</code></pre>
-              <div class="flex shrink-0 items-center gap-2 p-2">
+              <div class="flex shrink-0 items-center gap-2 self-end p-2 max-sm:pb-0 sm:self-auto">
                 {langChip && f.lang && <span class={chip}>{f.lang}</span>}
                 {copy && <CopyButton text={f.code} class="rounded-card-inner" />}
               </div>
@@ -48,10 +48,10 @@ const current = panels[0];
             {copy && <CopyButton text={current.code} class="rounded-overlay-inner" />}
           </div>
         )}
-        <div class={copy && !bar ? "flex items-start" : undefined}>
+        <div class={copy && !bar ? "flex flex-col-reverse sm:flex-row sm:items-start" : undefined}>
           <pre data-slot="code-panel" dir="ltr" tabindex="0" class="min-w-0 flex-1 overflow-x-auto px-4 py-4 font-mono [tab-size:2] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset text-code text-(--code-foreground)"><code>{current.lines.map((line, j) => (<Fragment><CodeTokens line={line} />{j < current.lines.length - 1 ? "\n" : null}</Fragment>))}</code></pre>
           {copy && !bar && (
-            <div class="shrink-0 p-2">
+            <div class="shrink-0 self-end p-2 max-sm:pb-0 sm:self-auto">
               <CopyButton text={current.code} class="rounded-card-inner" />
             </div>
           )}
