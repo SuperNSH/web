@@ -1,6 +1,5 @@
 import { hmziq } from "@hmziqrs/brand-core/presets/hmziq";
 import { defineSite } from "@hmziqrs/brand-core/site";
-import { libraryRegistry } from "./lib/library-registry";
 
 export default defineSite({
   preset: hmziq,
@@ -22,7 +21,7 @@ export default defineSite({
           label: `nsh-${slug}`,
           href: `/${slug}/latest/`,
         })),
-        { label: `All ${libraryRegistry.length} libraries`, href: "/libraries/" },
+        { label: "All libraries", href: "/libraries/" },
       ],
     },
     { label: "Blog", href: "/blog/" },
