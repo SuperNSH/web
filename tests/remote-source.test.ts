@@ -6,18 +6,20 @@ const SHA = "a".repeat(40);
 function memoryCache(): RemoteCache {
   const values = new Map<string, string | null>();
   return {
-    read: async (key) => values.get(key),
-    write: async (key, value) => void values.set(key, value),
+    read: (key) => Promise.resolve(values.get(key)),
+    write: (key, value) => {
+      values.set(key, value);
+      return Promise.resolve();
+    },
   };
 }
 
 function fakeFetch(files: (url: string) => Response | Error) {
   const calls: { url: string; init: RequestInit }[] = [];
-  const fetch = async (url: string, init: RequestInit) => {
+  const fetch = (url: string, init: RequestInit) => {
     calls.push({ url, init });
     const result = url.startsWith("https://api.github.com/") ? new Response(SHA) : files(url);
-    if (result instanceof Error) throw result;
-    return result;
+    return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
   };
   return { calls, fetch };
 }
@@ -31,7 +33,10 @@ function source(fake: ReturnType<typeof fakeFetch>, waits: number[] = [], cache 
     fetch: fake.fetch,
     cache,
     token: "secret",
-    sleep: async (milliseconds) => void waits.push(milliseconds),
+    sleep: (milliseconds) => {
+      waits.push(milliseconds);
+      return Promise.resolve();
+    },
   });
 }
 
@@ -97,7 +102,7 @@ describe("remote source", () => {
 
   test("fails when the repository or branch is missing", async () => {
     const remote = createRemoteSource({
-      fetch: async () => new Response("", { status: 404 }),
+      fetch: () => Promise.resolve(new Response("", { status: 404 })),
       cache: memoryCache(),
     });
     await expect(remote.readFile("SuperNSH/none", "master", "README.md")).rejects.toThrow(
