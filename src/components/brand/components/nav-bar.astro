@@ -67,7 +67,7 @@ const hasStart = Astro.slots.has("start");
 const hasEnd = Astro.slots.has("end");
 const hasMenu = Astro.slots.has("menu");
 const brandClass = cn("flex shrink-0 items-baseline gap-[0.35em] rounded-control text-lg", icon && "items-center gap-2", focusRing);
-const wordmarkClass = hideWordmarkOnPhone ? "@max-[40rem]:sr-only" : undefined;
+const wordmarkClass = hideWordmarkOnPhone ? "@max-[40rem]:sr-only @max-[40rem]:absolute!" : undefined;
 ---
 
 {announcement && <Banner announcement={announcement} storageKey={announcementKey} labels={labels?.closeAnnouncement ? { dismiss: labels.closeAnnouncement } : undefined} />}
