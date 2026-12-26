@@ -25,7 +25,7 @@ export async function getStaticPaths() {
     for (const version of publishedVersions) {
       paths.push({
         params: { library: lib.slug, version, slug: entry.data.slug },
-        props: { lib, entry, libDocs },
+        props: { lib, entry, libDocs, segment: version },
       });
     }
   }
@@ -36,10 +36,10 @@ interface Props {
   lib: LibraryRegistryEntry;
   entry: LibraryDocEntry;
   libDocs: LibraryDocEntry[];
+  segment: string;
 }
 
-const { lib, entry, libDocs } = Astro.props;
-const segment = Astro.params.version!;
+const { lib, entry, libDocs, segment } = Astro.props;
 const { Content, headings } = await render(entry);
 const menu = buildDocsMenu(libDocs);
 const versions = buildDocsVersions(lib, entry.data.version, segment);

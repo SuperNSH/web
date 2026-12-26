@@ -11,7 +11,8 @@ export function getStaticPaths() {
 }
 
 const { library, version } = Astro.params;
-const first = docsForLibrary(await getCollection("libraryDocs"), library!)[0]?.data.slug;
+if (!library) throw new Error("The docs route needs a library slug");
+const first = docsForLibrary(await getCollection("libraryDocs"), library)[0]?.data.slug;
 
-return Astro.redirect(libraryDocHref(library!, first, version));
+return Astro.redirect(libraryDocHref(library, first, version));
 ---

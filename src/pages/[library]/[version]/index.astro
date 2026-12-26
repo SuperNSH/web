@@ -38,7 +38,8 @@ export function getStaticPaths() {
 const segment = Astro.params.version;
 
 const libraries = await loadLibraries();
-const lib = libraries.find((entry) => entry.slug === Astro.params.library)!;
+const lib = libraries.find((entry) => entry.slug === Astro.params.library);
+if (!lib) throw new Error(`Unknown library ${Astro.params.library}`);
 const allDocs = await getCollection("libraryDocs");
 const libDocs = docsForLibrary(allDocs, lib.slug);
 const { name, version, tagline, surface, targets, features, examples } = lib;

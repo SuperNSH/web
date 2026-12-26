@@ -19,12 +19,13 @@ function read(): Lang | undefined {
   }
 }
 
-function save(lang: Lang): void {
+function save(lang: Lang): boolean {
   chosen = lang;
   try {
     localStorage.setItem(PREFERRED_LANG_KEY, lang);
+    return true;
   } catch {
-    return;
+    return false;
   }
 }
 

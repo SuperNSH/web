@@ -53,7 +53,7 @@ export function readRepoFile(lib: LibraryIdentity, file: string): Promise<string
   return sharedState().repoFiles.readRepoFile(lib, file);
 }
 
-async function loadExamples(
+function loadExamples(
   lib: LibraryIdentity,
   manifest: SiteDocsManifest | null,
 ): Promise<LibraryCodeSample[]> {

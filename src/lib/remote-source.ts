@@ -44,18 +44,11 @@ function limiter(concurrency: number) {
   };
 }
 
-export function createRemoteSource(options: RemoteSourceOptions) {
-  const {
-    fetch,
-    cache,
-    token,
-    sleep = (milliseconds) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds)),
-    timeoutMilliseconds = 15_000,
-    retries = 3,
-    concurrency = 8,
-  } = options;
+type RequesterOptions = Required<Pick<RemoteSourceOptions, "fetch" | "sleep" | "timeoutMilliseconds" | "retries" | "concurrency">> &
+  Pick<RemoteSourceOptions, "token">;
+
+function createRequester({ fetch, token, sleep, timeoutMilliseconds, retries, concurrency }: RequesterOptions) {
   const limit = limiter(concurrency);
-  const commits = new Map<string, Promise<string>>();
 
   async function attempt(url: string, accept: string) {
     const headers: Record<string, string> = { "user-agent": "supernsh-docs-loader", accept };
@@ -94,6 +87,22 @@ export function createRemoteSource(options: RemoteSourceOptions) {
     }
     throw new RemoteFetchError(repo, file, `${reason} after ${retries + 1} attempts`);
   }
+
+  return request;
+}
+
+export function createRemoteSource(options: RemoteSourceOptions) {
+  const {
+    fetch,
+    cache,
+    token,
+    sleep = (milliseconds) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds)),
+    timeoutMilliseconds = 15_000,
+    retries = 3,
+    concurrency = 8,
+  } = options;
+  const request = createRequester({ fetch, token, sleep, timeoutMilliseconds, retries, concurrency });
+  const commits = new Map<string, Promise<string>>();
 
   async function fetchCommit(repo: string, branch: string): Promise<string> {
     const what = `commit of branch ${branch}`;

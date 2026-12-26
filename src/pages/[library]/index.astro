@@ -6,5 +6,8 @@ export function getStaticPaths() {
   return libraryRegistry.map((lib) => ({ params: { library: lib.slug } }));
 }
 
-return Astro.redirect(libraryHomeHref(Astro.params.library!));
+const { library } = Astro.params;
+if (!library) throw new Error("The library route needs a library slug");
+
+return Astro.redirect(libraryHomeHref(library));
 ---
