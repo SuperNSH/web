@@ -66,7 +66,7 @@ const quickLinks = quickLinkDefs.flatMap(({ tab, title, icon }) => {
 const examplesTitle =
   examples.some((sample) => sample.lang === "rust") &&
   examples.some((sample) => sample.lang === "typescript")
-    ? "One contract in Rust and TSX"
+    ? "Rust and TSX"
     : "Code";
 ---
 
@@ -167,11 +167,13 @@ const examplesTitle =
 
   {
     commitmentItems.length > 0 && (
-      <CommitmentCards
-        data={{ title: `Why ${name}`, seed: lib.slug, items: commitmentItems }}
-        accent={true}
-        numbered={true}
-      />
+      <div class:list={{ "pt-12": examples.length === 0 }}>
+        <CommitmentCards
+          data={{ title: `Why ${name}`, seed: lib.slug, items: commitmentItems }}
+          accent={true}
+          numbered={true}
+        />
+      </div>
     )
   }
 

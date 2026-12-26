@@ -13,7 +13,7 @@ export const communityChannels: readonly CommunityChannel[] = [
   {
     label: "GitHub Organization",
     value: "github.com/SuperNSH",
-    summary: `Read the source of all ${libraryRegistry.length} libraries and file issues.`,
+    summary: `Source and issues for all ${libraryRegistry.length} libraries.`,
     href: "https://github.com/SuperNSH",
     external: true,
     primary: true,
@@ -21,7 +21,7 @@ export const communityChannels: readonly CommunityChannel[] = [
   {
     label: "Starter Template",
     value: "nsh-starter",
-    summary: "Clone the Native Shell starter app, rename it and build on it.",
+    summary: "A starter app to clone and rename.",
     href: "/starter/latest/",
   },
 ];
