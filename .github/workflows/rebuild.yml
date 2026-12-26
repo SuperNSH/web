@@ -26,7 +26,7 @@ jobs:
       - id: libraries
         run: bun .github/scripts/library-state.ts
       - id: last
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .cache/deploy-state
           key: deploy-state-lookup
@@ -35,11 +35,11 @@ jobs:
       - id: compare
         env:
           EVENT: ${{ github.event_name }}
-          NOW: ${{ steps.libraries.outputs.fingerprint }}
+          NOW: ${{ steps.libraries.outputs.state }}
           LAST: ${{ steps.last.outputs.cache-matched-key }}
         run: |
           if [ "$EVENT" = "schedule" ] && [[ "$LAST" == "deploy-state-$NOW-"* ]]; then
-            echo "No library has changed since the last deploy."
+            echo "Neither the site nor a library has changed since the last deploy."
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
