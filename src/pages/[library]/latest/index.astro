@@ -1,6 +1,6 @@
 ---
 import { getCollection } from "astro:content";
-import { ArrowRight, BookOpen, Code, Compass, FileCode } from "@lucide/astro";
+import { ArrowRight, BookOpen, Code, Compass, ExternalLink, FileCode } from "@lucide/astro";
 import { siGithub } from "simple-icons";
 import Site from "#src/layouts/Site.astro";
 import HeroShell from "#brand/blocks/site/hero-shell.astro";
@@ -10,13 +10,14 @@ import CommitmentCards from "#brand/blocks/sections/commitment-cards.astro";
 import BrandIcon from "#brand/components/brand-icon.astro";
 import CodeBlock from "#brand/components/code-block.astro";
 import CodeLines from "#brand/components/code-lines.astro";
-import CopyRow from "#brand/components/copy-row.astro";
 import IconTile from "#brand/components/icon-tile.astro";
 import ProductWindow from "#brand/components/product-window.astro";
 import RingField from "#brand/components/ring-field.astro";
 import ShaderMaterial from "#brand/components/shader-material.astro";
 import Tag from "#brand/components/tag.astro";
 import { Button } from "#brand/starwind/button/index.ts";
+import LibraryInstalls from "#src/components/library-installs.astro";
+import LibraryPackages from "#src/components/library-packages.astro";
 import { docsForLibrary, type LibraryDocEntry } from "#src/lib/docs-helpers";
 import {
   libraryDocHref,
@@ -35,11 +36,6 @@ const allDocs = await getCollection("libraryDocs");
 const libDocs = docsForLibrary(allDocs, lib.slug);
 const { name, version, tagline, surface, targets, features, examples } = lib;
 const repoUrl = libraryRepoUrl(lib);
-
-const installs = [
-  { label: "TSX", command: lib.install.tsx },
-  { label: "Rust", command: lib.install.rust },
-].filter((entry): entry is { label: string; command: string } => Boolean(entry.command));
 
 const overviewHref = libraryDocHref(lib.slug, libDocs[0]?.data.slug);
 
@@ -70,7 +66,7 @@ const quickLinks = quickLinkDefs.flatMap(({ tab, title, icon }) => {
 const examplesTitle =
   examples.some((sample) => sample.lang === "rust") &&
   examples.some((sample) => sample.lang === "typescript")
-    ? "One contract in Rust and TSX"
+    ? "Rust and TSX"
     : "Code";
 ---
 
@@ -112,26 +108,15 @@ const examplesTitle =
       <Button href={repoUrl} size="lg" variant="outline" target="_blank" rel="noopener noreferrer" class="frost border-foreground/20 [--frost-fill:72%]">
         <BrandIcon icon={siGithub} data-icon="inline-start" />GitHub
       </Button>
+      {lib.demo && (
+        <Button href={lib.demo} size="lg" variant="outline" target="_blank" rel="noopener noreferrer" class="frost border-foreground/20 [--frost-fill:72%]">
+          Live demo<ExternalLink data-icon="inline-end" />
+        </Button>
+      )}
     </div>
 
     <div slot="note" class="flex w-full flex-col gap-4">
-      {
-        installs.map((install) => (
-          <div class="flex flex-col gap-1">
-            {installs.length > 1 && (
-              <span class="hero-copy-shadow text-xs font-medium text-foreground/85">{install.label}</span>
-            )}
-            <CopyRow
-              value={install.command}
-              kind="command"
-              size="control"
-              width="wide"
-              copy="icon"
-              class="max-w-[30rem] frost border-foreground/20 text-start [--frost-fill:76%]"
-            />
-          </div>
-        ))
-      }
+      <LibraryInstalls install={lib.install} />
       <div class="flex flex-wrap items-center gap-2">
         <Tag tone={lib.tone} variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">v{version}</Tag>
         {surface && (
@@ -140,12 +125,15 @@ const examplesTitle =
         {targets.map((target) => (
           <Tag variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">{target}</Tag>
         ))}
+        {lib.manifest && targets.length === 0 && (
+          <Tag variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">No platform support yet</Tag>
+        )}
       </div>
     </div>
 
-    {
-      examples.length > 0 && (
-        <div slot="aside" class="w-full">
+    <Fragment slot={examples.length > 0 ? "aside" : "below"}>
+      {examples.length > 0 && (
+        <div class="w-full">
           <ProductWindow
             panel={false}
             title={examples[0].file}
@@ -154,8 +142,8 @@ const examplesTitle =
             <CodeLines code={examples[0].code} lang={examples[0].lang} />
           </ProductWindow>
         </div>
-      )
-    }
+      )}
+    </Fragment>
   </HeroShell>
 
   {
@@ -179,13 +167,17 @@ const examplesTitle =
 
   {
     commitmentItems.length > 0 && (
-      <CommitmentCards
-        data={{ title: `Why ${name}`, seed: lib.slug, items: commitmentItems }}
-        accent={true}
-        numbered={true}
-      />
+      <div class:list={{ "pt-12": examples.length === 0 }}>
+        <CommitmentCards
+          data={{ title: `Why ${name}`, seed: lib.slug, items: commitmentItems }}
+          accent={true}
+          numbered={true}
+        />
+      </div>
     )
   }
+
+  <LibraryPackages packages={lib.packages} />
 
   <Section title="Explore the documentation" pad="section">
     <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -31,10 +31,10 @@ export const siteDocsManifestSchema = z.strictObject({
   install: z.strictObject({
     tsx: z.string().min(1).optional(),
     rust: z.string().min(1).optional(),
+    cli: z.string().min(1).optional(),
   }),
   targets: z
     .array(z.enum(["macOS", "iOS", "Android", "Windows", "Linux", "Web"]))
-    .min(1)
     .optional(),
   features: z
     .array(

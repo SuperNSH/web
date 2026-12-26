@@ -17,14 +17,14 @@ const stats: StatItem[] = [
     tone: "oxide",
     digits: "dot",
     value: String(libraryRegistry.length),
-    label: "Packages",
-    detail: "MIT-licensed modules for state, graphics, auth, hardware, and OS services.",
+    label: "Libraries",
+    detail: "MIT-licensed libraries and tools for state, graphics, auth, hardware, and OS services.",
     rings: "supernsh-packages",
   },
   {
     digits: "dot",
     value: String(targets.length),
-    label: "Targets",
+    label: "Platforms",
     detail: `${new Intl.ListFormat("en").format(targets.map((t) => (t === "Web" ? "web" : t)))}.`,
   },
   {
@@ -32,7 +32,7 @@ const stats: StatItem[] = [
     accent: true,
     value: "2",
     label: "Languages",
-    detail: "Rust crates and TSX bindings.",
+    detail: "Rust crates and TSX modules.",
   },
 ];
 
@@ -51,7 +51,7 @@ export const landing = {
   },
   stats,
   closing: {
-    title: "Start from nsh-starter and add only the modules your app uses.",
+    title: "Start from nsh-starter and add the libraries your app needs.",
     secondary: "Open nsh-starter",
   },
 };

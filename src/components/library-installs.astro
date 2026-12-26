@@ -1,0 +1,33 @@
+---
+import CopyRow from "#brand/components/copy-row.astro";
+import type { LibraryRegistryEntry } from "#src/lib/library-registry";
+
+interface Props {
+  install: LibraryRegistryEntry["install"];
+}
+
+const { install } = Astro.props;
+const installs = [
+  { label: "TSX", command: install.tsx },
+  { label: "Rust", command: install.rust },
+  { label: "CLI", command: install.cli },
+].filter((entry): entry is { label: string; command: string } => Boolean(entry.command));
+---
+
+{
+  installs.map((entry) => (
+    <div class="flex flex-col gap-1">
+      {(installs.length > 1 || entry.label === "CLI") && (
+        <span class="hero-copy-shadow text-xs font-medium text-foreground/85">{entry.label}</span>
+      )}
+      <CopyRow
+        value={entry.command}
+        kind="command"
+        size="control"
+        width="wide"
+        copy="icon"
+        class="max-w-[30rem] frost border-foreground/20 text-start [--frost-fill:76%]"
+      />
+    </div>
+  ))
+}

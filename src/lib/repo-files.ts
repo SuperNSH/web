@@ -54,17 +54,33 @@ export function createRepoFiles() {
     token: process.env.GITHUB_TOKEN,
   });
 
-  return async function readRepoFile(lib: LibraryIdentity, file: string): Promise<string | null> {
+  async function localCheckout(lib: LibraryIdentity): Promise<string | null> {
     const remoteOnly = process.env.DOCS_SOURCE === "remote";
     const checkout = path.join(siblingRoot(), lib.localDir);
-    if (!remoteOnly && (await pathExists(checkout))) {
-      return readOptionalFile(path.join(checkout, file));
-    }
-    if (remoteOnly || process.env.DOCS_ALLOW_REMOTE === "true" || process.env.CI === "true") {
-      return remote.readFile(lib.repo, lib.branch, file);
-    }
+    if (!remoteOnly && (await pathExists(checkout))) return checkout;
+    if (remoteOnly || process.env.DOCS_ALLOW_REMOTE === "true" || process.env.CI === "true") return null;
     throw new Error(
       `No checkout of ${lib.repo} at ${checkout} and remote fetching is off. Set DOCS_ALLOW_REMOTE=true.`,
     );
-  };
+  }
+
+  async function readRepoFile(lib: LibraryIdentity, file: string): Promise<string | null> {
+    const checkout = await localCheckout(lib);
+    if (checkout === null) return remote.readFile(lib.repo, lib.branch, file);
+    return readOptionalFile(path.join(checkout, file));
+  }
+
+  async function listRepoDirectories(lib: LibraryIdentity, directory: string): Promise<string[]> {
+    const checkout = await localCheckout(lib);
+    if (checkout === null) return remote.listDirectories(lib.repo, lib.branch, directory);
+    try {
+      const entries = await fs.readdir(path.join(checkout, directory), { withFileTypes: true });
+      return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+    } catch (error) {
+      if (isMissing(error)) return [];
+      throw error;
+    }
+  }
+
+  return { readRepoFile, listRepoDirectories };
 }

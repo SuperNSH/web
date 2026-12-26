@@ -45,12 +45,15 @@
         "rust": {
           "type": "string",
           "minLength": 1
+        },
+        "cli": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "additionalProperties": false
     },
     "targets": {
-      "minItems": 1,
       "type": "array",
       "items": {
         "type": "string",

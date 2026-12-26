@@ -38,7 +38,7 @@ export function libraryTargets(): string[] {
 
 export function installCommand(slug: string, preferred: "rust" | "tsx" = "tsx"): string {
   const install = libraryBySlug(slug)?.install;
-  return install?.[preferred] ?? install?.tsx ?? install?.rust ?? "";
+  return install?.[preferred] ?? install?.tsx ?? install?.rust ?? install?.cli ?? "";
 }
 
 export const libraryCategories: readonly LibraryCategory[] = [
@@ -46,7 +46,7 @@ export const libraryCategories: readonly LibraryCategory[] = [
     id: "core",
     label: "Core & State",
     tone: "teal",
-    summary: "Async data caching, typed forms, HTTP/SSE networking, realtime presence, and icons.",
+    summary: "Async data caching, typed forms, HTTP and SSE, exit animations, and icons.",
   },
   {
     id: "graphics",
@@ -70,20 +70,11 @@ export const libraryCategories: readonly LibraryCategory[] = [
     id: "tools",
     label: "Tools & Starters",
     tone: "orange",
-    summary: "Project templates, icon generation, native dependency resolution, and developer tooling.",
+    summary: "A starter app, app icon generation, and native dependency packaging.",
   },
 ];
 
 export const rightRailPartners: readonly RightRailPartner[] = [
-  {
-    label: "Sponsor",
-    title: "Back supernsh",
-    get body() {
-      return `Fund ${libraryRegistry.length} libraries for Native Shell apps.`;
-    },
-    cta: "Become a sponsor",
-    href: "/community/",
-  },
   {
     label: "Starter",
     title: "nsh-starter",

@@ -1,4 +1,5 @@
 import type { PostItem } from "@hmziqrs/brand-core/vocabulary";
+import { installCommand, libraryRegistry } from "#src/lib/library-registry";
 
 export interface BlogSection {
   id: string;
@@ -15,43 +16,46 @@ export interface BlogPostEntry extends PostItem {
   sections: readonly BlogSection[];
 }
 
+const memoryModules = libraryRegistry.filter((lib) =>
+  lib.packages.imports.some((name) => name.endsWith("/memory")),
+).length;
+
 export const blogPosts: readonly BlogPostEntry[] = [
   {
-    slug: "one-domain-for-forty-libraries",
-    title: "Why supernsh puts 40 libraries on one domain",
+    slug: "one-domain-for-every-library",
+    title: "Why supernsh puts every library on one domain",
     summary:
-      "Managing subdomains works for three crates. At forty repositories, a single unified docs hub keeps search, versions, and navigation sane.",
+      "A subdomain per library works for a few. With many repositories, one docs hub keeps search, versions and navigation in one place.",
     date: "2026-12-20",
-    readingTime: "4 min read",
+    readingTime: "1 min read",
     topic: "Architecture",
     tone: "teal",
-    href: "/blog/one-domain-for-forty-libraries/",
+    href: "/blog/one-domain-for-every-library/",
     tags: ["docs", "ecosystem", "supernsh"],
     sections: [
       {
         id: "the-scale-problem",
         heading: "When subdomains stop scaling",
         paragraphs: [
-          "When you maintain three repositories, giving each one a subdomain is effortless. Once an ecosystem grows to forty repositories covering state, graphics, auth, hardware, and OS hooks, subdomains turn into a matrix of DNS records, drifting navbars, and fragmented search.",
-          "supernsh now lives under one roof at supernsh.dev. Every library gets its own landing page at /<lib>/latest/ and full docs at /<lib>/latest/docs/overview/, sharing one design system and one search index.",
+          "A subdomain per repository is easy when there are three. With many repositories covering state, graphics, auth, hardware and OS hooks, it means a pile of DNS records, navbars that drift apart and search split across sites.",
+          "supernsh keeps them all at supernsh.dev. Every library has its own home page and docs, with one design and one search box.",
         ],
       },
       {
         id: "one-contract",
-        heading: "Shared navigation and Rust + TSX examples",
+        heading: "Shared navigation and code tabs",
         paragraphs: [
-          "Moving between nsh-query, nsh-auth, and nsh-widgets takes one click in the header switcher. Every page keeps the same reading layout and dual Rust/TSX code examples.",
+          "You can move between nsh-query, nsh-auth and nsh-widgets from the library switcher in the header. Where a page shows the same code in Rust and TSX, the two appear as tabs.",
         ],
       },
     ],
   },
   {
     slug: "one-contract-in-rust-and-tsx",
-    title: "One contract in Rust and TSX",
-    summary:
-      "How supernsh designs dual-surface modules so business logic in Rust and remote screens in TSX share identical mental models.",
+    title: "Rust and TSX, side by side",
+    summary: "Most supernsh libraries ship a Rust crate and a TSX module. Their docs show both.",
     date: "2026-12-12",
-    readingTime: "5 min read",
+    readingTime: "1 min read",
     topic: "Engineering",
     tone: "purple",
     href: "/blog/one-contract-in-rust-and-tsx/",
@@ -59,45 +63,46 @@ export const blogPosts: readonly BlogPostEntry[] = [
     sections: [
       {
         id: "shared-semantics",
-        heading: "Designing symmetric APIs",
+        heading: "Two languages, one library",
         paragraphs: [
-          "Native Shell apps blend Rust crates with signed TSX screens. Instead of inventing separate abstractions for each language, every supernsh library defines one core contract first—types, error variants, and memory test doubles—and projects it cleanly into both Rust and TSX.",
+          "Native Shell apps mix Rust code with TSX screens. Most supernsh libraries can be used from either side, and each library home page lists its crates and TSX import paths.",
         ],
         code: {
           lang: "bash",
-          code: `nsh add nsh-query nsh-auth nsh-secure-storage`,
+          code: ["query", "auth", "secure-storage"].map((slug) => installCommand(slug)).join("\n"),
         },
       },
       {
         id: "memory-doubles",
         heading: "Testing without hardware",
         paragraphs: [
-          "Every hardware and OS module exports a /memory entrypoint. Your test suite can verify biometrics, camera flows, or StoreKit purchases in milliseconds on any CI runner.",
+          `${memoryModules} libraries export a /memory entrypoint from TSX, so tests can run against an in-memory backend instead of the device.`,
         ],
       },
     ],
   },
   {
-    slug: "widget-tree-ir-six-targets",
-    title: "Compiling one Widget Tree IR to six native platforms",
+    slug: "one-widget-tree-native-renderers",
+    title: "One widget tree, a native renderer on each platform",
     summary:
-      "Inside nsh-widgets 0.6: targeting WidgetKit, Live Activities, Android RemoteViews, Plasma, GNOME, and Waybar from one schema.",
+      "How nsh-widgets draws one tree with WidgetKit, Android RemoteViews, KDE Plasma, GNOME Shell and other Linux desktops.",
     date: "2026-12-01",
-    readingTime: "6 min read",
+    readingTime: "1 min read",
     topic: "Releases",
     tone: "green",
-    href: "/blog/widget-tree-ir-six-targets/",
+    href: "/blog/one-widget-tree-native-renderers/",
     tags: ["widgets", "widgetkit", "android", "linux"],
     sections: [
       {
         id: "why-ir",
-        heading: "Why a dedicated Widget Tree IR",
+        heading: "Why a widget tree",
         paragraphs: [
-          "Home-screen widgets do not run your full app runtime—each OS imposes strict memory budgets and static layout constraints. nsh-widgets compiles a compact declarative IR directly into each platform's native widget format.",
+          "Home-screen widgets do not run your full app, and each OS limits what they can draw. With nsh-widgets the app describes a widget once, as a tree of primitives, and feeds it data.",
+          "SwiftUI draws it in WidgetKit on iOS and macOS, RemoteViews on Android, QML on KDE Plasma and St on GNOME Shell and Cinnamon. Other Linux desktops get a GTK window, and nsh-widgets show prints it as text for terminals and Waybar.",
         ],
         code: {
           lang: "bash",
-          code: `nsh-widgets build --all`,
+          code: "cargo install nsh-widgets-cli\nnsh-widgets build",
         },
       },
     ],

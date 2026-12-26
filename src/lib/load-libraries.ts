@@ -1,6 +1,11 @@
 import type { CodeLanguage } from "@hmziqrs/brand-core/data";
 import { libraryIdentities, type LibraryIdentity } from "#src/lib/library-identity";
-import { readPackageFacts } from "#src/lib/library-metadata";
+import {
+  demoUrl,
+  readPackageFacts,
+  readPackageList,
+  type PackageList,
+} from "#src/lib/library-metadata";
 import { createRepoFiles } from "#src/lib/repo-files";
 import { checkManifest, parseManifest, type SiteDocsManifest } from "#src/lib/site-docs-schema";
 
@@ -22,7 +27,9 @@ export interface Library extends LibraryIdentity {
   version: string;
   tagline: string;
   surface?: string;
-  install: { rust?: string; tsx?: string };
+  install: { rust?: string; tsx?: string; cli?: string };
+  packages: PackageList;
+  demo?: string;
   targets: readonly string[];
   features: readonly LibraryFeature[];
   examples: readonly LibraryCodeSample[];
@@ -31,19 +38,19 @@ export interface Library extends LibraryIdentity {
 
 interface SharedState {
   libraries: Library[];
-  readRepoFile: ReturnType<typeof createRepoFiles>;
+  repoFiles: ReturnType<typeof createRepoFiles>;
   pending?: Promise<readonly Library[]>;
 }
 
 const shared = globalThis as typeof globalThis & { supernshLibraries?: SharedState };
 
 function sharedState(): SharedState {
-  shared.supernshLibraries ??= { libraries: [], readRepoFile: createRepoFiles() };
+  shared.supernshLibraries ??= { libraries: [], repoFiles: createRepoFiles() };
   return shared.supernshLibraries;
 }
 
 export function readRepoFile(lib: LibraryIdentity, file: string): Promise<string | null> {
-  return sharedState().readRepoFile(lib, file);
+  return sharedState().repoFiles.readRepoFile(lib, file);
 }
 
 async function loadExamples(
@@ -74,10 +81,28 @@ async function loadManifest(lib: LibraryIdentity): Promise<SiteDocsManifest | nu
   return manifest;
 }
 
+function installCommands(manifest: SiteDocsManifest | null): Library["install"] {
+  const install = manifest?.install ?? {};
+  if (manifest?.surface !== "CLI" || install.cli) return install;
+  return { cli: install.tsx ?? install.rust };
+}
+
+async function loadDemo(lib: LibraryIdentity): Promise<string | undefined> {
+  const [workflow, readme] = await Promise.all([
+    readRepoFile(lib, ".github/workflows/ci.yml"),
+    readRepoFile(lib, "README.md"),
+  ]);
+  return demoUrl(lib.repo, workflow, readme);
+}
+
 async function loadLibrary(lib: LibraryIdentity): Promise<Library> {
-  const [manifest, facts] = await Promise.all([
+  const read = (file: string) => readRepoFile(lib, file);
+  const list = (directory: string) => sharedState().repoFiles.listRepoDirectories(lib, directory);
+  const [manifest, facts, packages, demo] = await Promise.all([
     loadManifest(lib),
-    readPackageFacts((file) => readRepoFile(lib, file), lib.repo),
+    readPackageFacts(read, lib.repo),
+    readPackageList({ read, list }, lib.repo),
+    loadDemo(lib),
   ]);
   if (!facts.version) {
     throw new Error(`No version in Cargo.toml, nsh.json or package.json of ${lib.repo}`);
@@ -90,7 +115,9 @@ async function loadLibrary(lib: LibraryIdentity): Promise<Library> {
     version: facts.version,
     tagline: manifest?.tagline ?? facts.description ?? "",
     surface: manifest?.surface,
-    install: manifest?.install ?? {},
+    install: installCommands(manifest),
+    packages,
+    demo,
     targets: manifest?.targets ?? [],
     features: manifest?.features ?? [],
     examples: await loadExamples(lib, manifest),

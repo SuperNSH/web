@@ -25,7 +25,7 @@ const allDocs = await getCollection("libraryDocs");
 const targetCount = libraryTargets().length;
 const note = [
   `${libraryRegistry.length} libraries`,
-  targetCount > 0 && `${targetCount} native targets`,
+  targetCount > 0 && `${targetCount} target platforms`,
   "MIT licensed",
 ]
   .filter(Boolean)
