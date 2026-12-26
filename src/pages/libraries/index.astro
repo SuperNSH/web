@@ -57,60 +57,23 @@ const tabItems = [
       note={note}
     />
 
-    <div class="pt-8">
+    <div class="flex flex-col gap-6 pt-8" data-library-filter>
       <TabStrip
         variant="segmented"
-        driver="panel"
+        driver="pressed"
         label="Filter libraries by category"
         value="all"
         items={tabItems}
-      >
-        <div slot="panel-all" class="flex flex-col gap-12 pt-6">
-          {
-            libraryCategories.map((cat) => (
-              <div class="flex flex-col gap-4">
-                <div class="flex flex-col gap-1">
-                  <h2 class="font-heading text-xl font-semibold text-foreground">{cat.label}</h2>
-                  <p class="text-sm text-muted-foreground">{cat.summary}</p>
-                </div>
-                <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {librariesByCategory(cat.id).map((lib) => (
-                    <OutlineCard class="flex flex-col justify-between gap-4 p-6 text-start">
-                      <div class="flex flex-col gap-3">
-                        <div class="flex items-center justify-between gap-2">
-                          <a
-                            href={libraryHomeHref(lib.slug)}
-                            class="font-heading text-base font-semibold text-foreground transition-colors hover:text-primary"
-                          >
-                            {lib.name}
-                          </a>
-                          <Tag tone={lib.tone} variant="outline">v{lib.version}</Tag>
-                        </div>
-                        {lib.tagline && <p class="text-sm text-muted-foreground">{lib.tagline}</p>}
-                      </div>
-                      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
-                        <span class="font-mono text-muted-foreground">{lib.surface}</span>
-                        <div class="flex items-center gap-3 font-medium">
-                          <a href={libraryHomeHref(lib.slug)} class="text-foreground transition-colors hover:text-primary">
-                            Home
-                          </a>
-                          <a href={docsHref(lib.slug)} class="text-primary transition-colors hover:underline">
-                            Docs
-                          </a>
-                        </div>
-                      </div>
-                    </OutlineCard>
-                  ))}
-                </div>
-              </div>
-            ))
-          }
-        </div>
-
+        hidden
+      />
+      <div class="flex flex-col gap-12">
         {
           libraryCategories.map((cat) => (
-            <div slot={`panel-${cat.id}`} class="flex flex-col gap-4 pt-6">
-              <p class="text-sm text-muted-foreground">{cat.summary}</p>
+            <div class="flex flex-col gap-4" data-category={cat.id}>
+              <div class="flex flex-col gap-1">
+                <h2 class="font-heading text-xl font-semibold text-foreground">{cat.label}</h2>
+                <p class="text-sm text-muted-foreground">{cat.summary}</p>
+              </div>
               <div class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {librariesByCategory(cat.id).map((lib) => (
                   <OutlineCard class="flex flex-col justify-between gap-4 p-6 text-start">
@@ -143,7 +106,7 @@ const tabItems = [
             </div>
           ))
         }
-      </TabStrip>
+      </div>
     </div>
   </Section>
 
@@ -158,3 +121,22 @@ const tabItems = [
     </div>
   </Section>
 </Site>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+  import { TAB_STRIP_CHANGE_EVENT } from "@hmziqrs/brand-core/tab-strip";
+
+  mountEach<HTMLElement>("[data-library-filter]", (root) => {
+    const strip = root.querySelector<HTMLElement>("[data-tab-strip-driver]");
+    const groups = [...root.querySelectorAll<HTMLElement>("[data-category]")];
+    if (!strip) return () => {};
+    const apply = (value: string) => {
+      for (const group of groups) group.hidden = value !== "all" && group.dataset.category !== value;
+    };
+    const onChange = (event: Event) => apply((event as CustomEvent<{ value: string }>).detail.value);
+    strip.hidden = false;
+    apply(strip.dataset.value ?? "all");
+    root.addEventListener(TAB_STRIP_CHANGE_EVENT, onChange);
+    return () => root.removeEventListener(TAB_STRIP_CHANGE_EVENT, onChange);
+  });
+</script>
