@@ -5,7 +5,7 @@ import { tabStrip, tabStripItem } from "@hmziqrs/brand-core/recipes";
 import Tag from "#brand/components/tag.astro";
 import { cn, pageId, type AstroPiece } from "#brand/brand-utils.ts";
 
-type TabStripEntry = Omit<TabStripItem, "icon"> & { icon?: AstroPiece };
+type TabStripEntry = Omit<TabStripItem, "icon"> & { icon?: AstroPiece; shortLabel?: string };
 
 type Props = Omit<TabStripProps, "items"> & { items: readonly TabStripEntry[]; baseline?: boolean } & Omit<
   HTMLAttributes<"div">,
@@ -118,7 +118,14 @@ const rootClass =
               class={itemClass}
             >
               {item.icon && <item.icon class="lucide size-4 shrink-0" aria-hidden="true" />}
-              {item.label}
+              {item.shortLabel ? (
+                <span class="relative">
+                  <span class="sm:hidden" aria-hidden="true">{item.shortLabel}</span>
+                  <span class="max-sm:sr-only">{item.label}</span>
+                </span>
+              ) : (
+                item.label
+              )}
               {item.count !== undefined && <Tag>{item.count}</Tag>}
             </a>
           </li>
