@@ -1,0 +1,51 @@
+name: Rebuild
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  repository_dispatch:
+    types: [library-docs-changed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: package.json
+      - id: libraries
+        run: bun .github/scripts/library-state.ts
+      - id: last
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .cache/deploy-state
+          key: deploy-state-lookup
+          restore-keys: deploy-state-
+          lookup-only: true
+      - id: compare
+        env:
+          EVENT: ${{ github.event_name }}
+          NOW: ${{ steps.libraries.outputs.fingerprint }}
+          LAST: ${{ steps.last.outputs.cache-matched-key }}
+        run: |
+          if [ "$EVENT" = "schedule" ] && [[ "$LAST" == "deploy-state-$NOW-"* ]]; then
+            echo "No library has changed since the last deploy."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: changed
+    if: needs.changed.outputs.changed == 'true'
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
