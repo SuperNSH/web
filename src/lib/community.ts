@@ -18,7 +18,7 @@ export const communityChannels: readonly CommunityChannel[] = [
   },
   {
     label: "Discussions & RFCs",
-    value: "SuperNSH Discussions",
+    value: "supernsh Discussions",
     summary: "Propose new NSH modules, share app showcases, and ask architecture questions.",
     href: "https://github.com/orgs/SuperNSH/discussions",
     external: true,
@@ -32,7 +32,7 @@ export const communityChannels: readonly CommunityChannel[] = [
   {
     label: "Sponsorship & Partners",
     value: "Support open-source maintenance",
-    summary: "Sponsor SuperNSH to appear in the docs right-rail partner slot and fund cross-platform CI.",
+    summary: "Sponsor supernsh to appear in the docs right-rail partner slot and fund cross-platform CI.",
     href: "https://github.com/sponsors/hmziqrs",
     external: true,
   },
