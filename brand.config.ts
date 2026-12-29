@@ -1,6 +1,7 @@
 import { defineConfig } from "@hmziqrs/brand-check";
 
 export default defineConfig({
+  theme: "src/styles/palettes.css",
   scopes: [
     {
       name: "ui",

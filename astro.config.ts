@@ -2,7 +2,7 @@ import { isUnifiedProcessor } from "@astrojs/markdown-remark";
 import { codeMeta } from "@hmziqrs/brand-core/markdown/code-meta";
 import { defineConfig } from "astro/config";
 import type { AstroIntegration } from "astro";
-import brand from "./brand-copy.ts";
+import brand from "@hmziqrs/brand-astro/integration";
 import { rehypeBuildCodeTabs, rehypeMarkCodeTabs } from "./src/lib/markdown/code-tabs.ts";
 import { containerDirective, langProseRemarkPlugins } from "./src/lib/markdown/lang-prose.ts";
 import { preferredLangHeadScript } from "./src/lib/preferred-lang-head.ts";
@@ -12,7 +12,8 @@ const languageTabs: AstroIntegration = {
   hooks: {
     "astro:config:setup": ({ config, injectScript }) => {
       const { processor } = config.markdown;
-      if (!processor || !isUnifiedProcessor(processor)) throw new Error("language tabs need the unified markdown processor");
+      if (!processor || !isUnifiedProcessor(processor))
+        throw new Error("language tabs need the unified markdown processor");
       const plugins = processor.options.rehypePlugins;
       const at = plugins.indexOf(codeMeta);
       if (at === -1) throw new Error("language tabs need the kit code-meta plugin");
@@ -21,9 +22,7 @@ const languageTabs: AstroIntegration = {
         ...processor.options.remarkRehype,
         handlers: {
           ...processor.options.remarkRehype.handlers,
-          containerDirective: containerDirective as NonNullable<
-            typeof processor.options.remarkRehype.handlers
-          >[string],
+          containerDirective: containerDirective as NonNullable<typeof processor.options.remarkRehype.handlers>[string],
         },
       };
       plugins.splice(at, 1, rehypeMarkCodeTabs, codeMeta, rehypeBuildCodeTabs);
@@ -42,5 +41,13 @@ export default defineConfig({
     locales: ["en"],
     routing: { prefixDefaultLocale: false },
   },
-  integrations: [brand({ site: "./src/site.ts", css: "all", check: "error", search: false }), languageTabs],
+  prefetch: { defaultStrategy: "hover" },
+  devToolbar: { enabled: false },
+  integrations: [brand({ site: "./src/site.ts", check: "error", search: true }), languageTabs],
+  vite: {
+    optimizeDeps: { exclude: ["simple-icons"] },
+    build: {
+      assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+    },
+  },
 });

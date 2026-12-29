@@ -1,0 +1,4 @@
+exclude_selectors:
+  - "[data-slot=copy-button]"
+  - "[data-copy-word]"
+  - "[role=tablist]"
