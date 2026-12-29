@@ -44,18 +44,36 @@
       var(--background) 0%,
       color-mix(in oklab, var(--background) 52%, transparent) 7%,
       transparent 18%
-    ),
-    radial-gradient(
-      ellipse 44% 38% at 50% 50%,
-      color-mix(in oklab, var(--background) 74%, transparent) 0%,
-      color-mix(in oklab, var(--background) 44%, transparent) 48%,
-      color-mix(in oklab, var(--background) 12%, transparent) 76%,
-      transparent 100%
     );
 }
 
+.hero-scrim-center::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 40% 36% at 50% 50%,
+    color-mix(in oklab, color-mix(in oklab, var(--background) 90%, var(--primary)) 50%, transparent) 0%,
+    color-mix(in oklab, var(--background) 30%, transparent) 55%,
+    transparent 100%
+  );
+  backdrop-filter: blur(16px) saturate(1.15);
+  mask-image: radial-gradient(ellipse 44% 40% at 50% 50%, black 30%, rgb(0 0 0 / 60%) 62%, transparent 100%);
+}
+
+@media (width < 40rem) {
+  .hero-scrim-center::before {
+    background: radial-gradient(
+      ellipse 85% 34% at 50% 50%,
+      color-mix(in oklab, var(--background) 56%, transparent) 0%,
+      color-mix(in oklab, var(--background) 34%, transparent) 60%,
+      transparent 100%
+    );
+    backdrop-filter: blur(9px) saturate(1.15);
+    mask-image: radial-gradient(ellipse 95% 38% at 50% 50%, black 40%, transparent 100%);
+  }
+}
+
 .hero-copy-shadow {
-  text-shadow:
-    0 2px 24px color-mix(in oklab, var(--background) 85%, transparent),
-    0 1px 6px color-mix(in oklab, var(--background) 70%, transparent);
+  text-shadow: 0 1px 14px color-mix(in oklab, var(--background) 60%, transparent);
 }

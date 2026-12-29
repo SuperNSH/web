@@ -6,7 +6,7 @@ import Section from "#brand/blocks/site/section.astro";
 import ChannelCard from "#brand/components/channel-card.astro";
 import { Button } from "#brand/starwind/button/index.ts";
 import { communityChannels } from "#src/lib/community";
-import { libraryRegistry } from "#src/lib/library-registry";
+import { catalogCount } from "#src/lib/library-registry";
 ---
 
 <Site
@@ -39,7 +39,7 @@ import { libraryRegistry } from "#src/lib/library-registry";
     </div>
   </Section>
 
-  <Section band="orange" title={`Explore all ${libraryRegistry.length} supernsh libraries.`} layout="center" pad="section">
+  <Section band="orange" title={`Explore ${catalogCount()}.`} layout="center" pad="section">
     <div class="flex flex-wrap justify-center gap-3">
       <Button href="/libraries/" size="lg">
         Browse libraries<ArrowRight data-icon="inline-end" />

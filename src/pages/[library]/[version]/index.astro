@@ -12,10 +12,10 @@ import CodeBlock from "#brand/components/code-block.astro";
 import CodeLines from "#brand/components/code-lines.astro";
 import IconTile from "#brand/components/icon-tile.astro";
 import ProductWindow from "#brand/components/product-window.astro";
-import RingField from "#brand/components/ring-field.astro";
 import ShaderMaterial from "#brand/components/shader-material.astro";
 import Tag from "#brand/components/tag.astro";
 import { Button } from "#brand/starwind/button/index.ts";
+import CodeStage from "#src/components/code-stage.astro";
 import LibraryInstalls from "#src/components/library-installs.astro";
 import LibraryPackages from "#src/components/library-packages.astro";
 import { docsForLibrary, type LibraryDocEntry } from "#src/lib/docs-helpers";
@@ -150,7 +150,7 @@ const examplesTitle =
           <ProductWindow
             panel={false}
             title={examples[0].file}
-            class="w-full text-start [&>[data-slot=glass]]:[--frost-fill:72%]"
+            class="w-full text-start [&>[data-slot=glass]]:shadow-none [&>[data-slot=glass]]:[--frost-fill:72%]"
           >
             <CodeLines code={examples[0].code} lang={examples[0].lang} />
           </ProductWindow>
@@ -161,10 +161,10 @@ const examplesTitle =
 
   {
     examples.length > 0 && (
-      <div data-pagefind-body class="relative isolate overflow-hidden">
-        <RingField class="bottom-auto h-[42rem]" />
+      <CodeStage data-pagefind-body>
         <Section title={examplesTitle} pad="section">
           <CodeBlock
+            class="frost border-foreground/15 backdrop-blur-xs [--frost-fill:20%]"
             files={examples.map((sample) => ({
               label: `${sample.label} · ${sample.file}`,
               lang: sample.lang,
@@ -172,7 +172,7 @@ const examplesTitle =
             }))}
           />
         </Section>
-      </div>
+      </CodeStage>
     )
   }
 

@@ -1,0 +1,89 @@
+---
+import {
+  AudioLines, Bluetooth, Camera, ClipboardList, Clock, Cloud, Coffee, CreditCard,
+  Database, FingerprintPattern, Globe, Images, Info, KeyRound, LayoutGrid, Link,
+  Lock, Mic, Network, Package, PenTool, QrCode, Rocket, ScanText, ScrollText, Shapes, Share2, ShieldCheck,
+  Star, Users, WandSparkles,
+} from "@lucide/astro";
+import { siFirebase, siWebgpu } from "simple-icons";
+
+interface Props {
+  slug: string;
+  class?: string;
+}
+
+const { slug, class: className } = Astro.props;
+
+const brandIcons: Record<string, { path: string; viewBox: string }> = {
+  firebase: { path: siFirebase.path, viewBox: "-1 -1 26 26" },
+  webgpu: { path: siWebgpu.path, viewBox: "0 0 24 24" },
+};
+
+const lineIcons: Record<string, typeof Database> = {
+  query: Database,
+  form: ClipboardList,
+  http: Globe,
+  presence: Users,
+  icons: Shapes,
+  skia: PenTool,
+  auth: KeyRound,
+  biometrics: FingerprintPattern,
+  "secure-storage": Lock,
+  amplify: Cloud,
+  widgets: LayoutGrid,
+  camera: Camera,
+  bluetooth: Bluetooth,
+  ocr: ScanText,
+  purchases: CreditCard,
+  permissions: ShieldCheck,
+  microphone: Mic,
+  "qr-code": QrCode,
+  "text-to-speech": AudioLines,
+  "media-viewer": Images,
+  background: Clock,
+  connectivity: Network,
+  "deep-links": Link,
+  "device-info": Info,
+  "in-app-review": Star,
+  logging: ScrollText,
+  share: Share2,
+  "wake-lock": Coffee,
+  starter: Rocket,
+  "icon-generator": WandSparkles,
+  "native-deps": Package,
+};
+
+const brand = brandIcons[slug];
+const Line = lineIcons[slug];
+if (!brand && !Line && slug !== "pdf-export") throw new Error(`No icon for: ${slug}`);
+---
+
+{
+  brand && (
+    <svg viewBox={brand.viewBox} fill="currentColor" aria-hidden="true" class={className}>
+      <path d={brand.path} />
+    </svg>
+  )
+}
+{Line && <Line class={className} aria-hidden="true" />}
+{
+  slug === "pdf-export" && (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      class={className}
+    >
+      <path d="M4 10V4a2 2 0 0 1 2-2h8l6 6v2" />
+      <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+      <path d="M3 21v-7h2a2 2 0 0 1 0 4H3" />
+      <path d="M10 14h1a3.5 3.5 0 0 1 0 7h-1z" />
+      <path d="M17 21v-7h4" />
+      <path d="M17 17.5h3" />
+    </svg>
+  )
+}

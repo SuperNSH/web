@@ -1,0 +1,204 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import RingField from "#brand/components/ring-field.astro";
+
+type Props = HTMLAttributes<"div">;
+
+const props = Astro.props;
+---
+
+<div {...props} data-code-stage data-pointer-host class:list={["relative isolate overflow-hidden", props.class]}>
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 mask-t-from-[calc(100%-6rem)] mask-b-from-[calc(100%-12rem)]">
+    <RingField class="bottom-auto h-[48rem] overflow-visible [&>svg]:overflow-visible" />
+  </div>
+  <slot />
+</div>
+
+<script>
+  import { ringFieldStars } from "@hmziqrs/brand-core/motion/ring-field";
+  import { mountEach } from "@hmziqrs/brand-core/page";
+  import { TAB_STRIP_CHANGE_EVENT } from "@hmziqrs/brand-core/tab-strip";
+  import { arrangeStars, glidePath, type Bounds, type Point } from "#src/lib/star-field";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const CX = 104;
+  const CY = 18;
+  const RADIUS = 26;
+  const GLIDE_MS = 1100;
+  const STAGGER_MS = 24;
+  const STAGGER_GROUP = 9;
+  const INSET_SIDE_PX = 16;
+  const INSET_TOP_PX = 64;
+  const INSET_BOTTOM_PX = 96;
+
+  function arcPath(startDeg: number, sweepDeg: number): string {
+    const a0 = (startDeg * Math.PI) / 180;
+    const a1 = ((startDeg + sweepDeg) * Math.PI) / 180;
+    const x0 = (CX + RADIUS * Math.cos(a0)).toFixed(3);
+    const y0 = (CY + RADIUS * Math.sin(a0)).toFixed(3);
+    const x1 = (CX + RADIUS * Math.cos(a1)).toFixed(3);
+    const y1 = (CY + RADIUS * Math.sin(a1)).toFixed(3);
+    return `M ${x0} ${y0} A ${RADIUS} ${RADIUS} 0 0 1 ${x1} ${y1}`;
+  }
+
+  function createOrbitGroup(): SVGGElement {
+    const group = document.createElementNS(SVG_NS, "g");
+    group.dataset.primaryOrbit = "";
+    group.style.transformOrigin = `${CX}px ${CY}px`;
+    group.style.transition = "transform 850ms cubic-bezier(0.22, 1, 0.36, 1)";
+    for (const startDeg of [150, 270, 30]) {
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", arcPath(startDeg, 52));
+      path.setAttribute("fill", "none");
+      path.setAttribute("vector-effect", "non-scaling-stroke");
+      path.setAttribute("stroke-width", "2");
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("class", "stroke-primary");
+      group.appendChild(path);
+
+      const tipRad = ((startDeg + 52) * Math.PI) / 180;
+      const bead = document.createElementNS(SVG_NS, "circle");
+      bead.setAttribute("cx", (CX + RADIUS * Math.cos(tipRad)).toFixed(3));
+      bead.setAttribute("cy", (CY + RADIUS * Math.sin(tipRad)).toFixed(3));
+      bead.setAttribute("r", "0.42");
+      bead.setAttribute("class", "fill-primary");
+      group.appendChild(bead);
+    }
+    return group;
+  }
+
+  function pseudo(seed: number): number {
+    const v = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  }
+
+  function offsetOf(star: SVGCircleElement): Point {
+    const value = getComputedStyle(star).translate;
+    const [x = 0, y = 0] = value === "none" ? [] : value.split(" ").map((part) => Number.parseFloat(part));
+    return { x, y };
+  }
+
+  const toTranslate = ({ x, y }: Point) => `${x.toFixed(3)}px ${y.toFixed(3)}px`;
+
+  function visibleBounds(stage: HTMLElement, svg: SVGSVGElement): Bounds | undefined {
+    const matrix = svg.getScreenCTM();
+    const box = stage.getBoundingClientRect();
+    const width = box.width - INSET_SIDE_PX * 2;
+    const height = box.height - INSET_TOP_PX - INSET_BOTTOM_PX;
+    if (!matrix || width <= 0 || height <= 0) return undefined;
+    return {
+      x: (box.left + INSET_SIDE_PX - matrix.e) / matrix.a,
+      y: (box.top + INSET_TOP_PX - matrix.f) / matrix.d,
+      width: width / matrix.a,
+      height: height / matrix.d,
+    };
+  }
+
+  function driftLayer(star: SVGCircleElement): SVGGElement {
+    const parent = star.parentElement;
+    if (parent instanceof SVGGElement && "starDrift" in parent.dataset) return parent;
+    const layer = document.createElementNS(SVG_NS, "g");
+    layer.dataset.starDrift = "";
+    star.replaceWith(layer);
+    layer.appendChild(star);
+    return layer;
+  }
+
+  function drift(star: SVGCircleElement, i: number): Animation {
+    const step = (seed: number) => ((pseudo(seed) - 0.5) * 1.8).toFixed(2);
+    const duration = 7000 + Math.round(pseudo(i * 5 + 7) * 8000);
+    return driftLayer(star).animate(
+      [
+        { transform: "translate(0px, 0px)" },
+        { transform: `translate(${step(i * 3 + 1)}px, ${step(i * 3 + 2)}px)` },
+        { transform: `translate(${step(i * 3 + 3)}px, ${step(i * 3 + 4)}px)` },
+        { transform: "translate(0px, 0px)" },
+      ],
+      { duration, delay: -Math.round(pseudo(i * 7 + 11) * duration), iterations: Infinity, easing: "ease-in-out" },
+    );
+  }
+
+  mountEach<HTMLElement>("[data-code-stage]", (stage) => {
+    const svg = stage.querySelector<SVGSVGElement>('[data-slot="ring-field"] > svg');
+    const primarySet = stage.querySelector<SVGGElement>('[data-ring-set="0"]');
+    const primaryTrack = primarySet?.querySelector<SVGCircleElement>('[class*="stroke-primary"]');
+    if (!svg || !primarySet || !primaryTrack) return;
+
+    primaryTrack.setAttribute("class", "stroke-primary/25");
+    const existingOrbit = primarySet.querySelector<SVGGElement>("[data-primary-orbit]");
+    const orbit = existingOrbit ?? createOrbitGroup();
+    if (!existingOrbit) primarySet.appendChild(orbit);
+
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const stars = [...stage.querySelectorAll<SVGCircleElement>("[data-star]")];
+    const drifts = motion.matches ? [] : stars.map(drift);
+    const glides = new Map<SVGCircleElement, Animation>();
+
+    const rearrange = () => {
+      const bounds = visibleBounds(stage, svg);
+      if (!bounds) return;
+      const offsets = stars.map(offsetOf);
+      const current = offsets.map((offset, i) => ({ x: ringFieldStars[i].x + offset.x, y: ringFieldStars[i].y + offset.y }));
+      arrangeStars(current, bounds).forEach((target, i) => {
+        const star = stars[i];
+        const end = { x: target.x - ringFieldStars[i].x, y: target.y - ringFieldStars[i].y };
+        glides.get(star)?.cancel();
+        star.style.translate = toTranslate(end);
+        if (motion.matches) return;
+        glides.set(
+          star,
+          star.animate(
+            glidePath(offsets[i], end, i % 2 === 0 ? 1 : -1).map((point) => ({ translate: toTranslate(point) })),
+            {
+              duration: GLIDE_MS,
+              delay: (i % STAGGER_GROUP) * STAGGER_MS,
+              easing: "cubic-bezier(0.33, 1, 0.68, 1)",
+              fill: "backwards",
+            },
+          ),
+        );
+      });
+    };
+
+    const tabs = [...stage.querySelectorAll<HTMLElement>('[data-slot="tab-strip-item"]')];
+    const selectedIndex = () => tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
+    let previousIndex = selectedIndex();
+    let angle = 0;
+    let arranged = false;
+
+    const onTabChange = (event: Event) => {
+      const value = (event as CustomEvent<{ value?: string }>).detail?.value;
+      const nextIndex = tabs.findIndex((t) => t.dataset.value === value);
+      if (nextIndex < 0 || nextIndex === previousIndex) return;
+      angle += (nextIndex - previousIndex) * 44;
+
+      orbit.style.transition = motion.matches ? "none" : "transform 850ms cubic-bezier(0.22, 1, 0.36, 1)";
+      orbit.style.transform = `rotate(${angle}deg)`;
+      rearrange();
+      arranged = true;
+    };
+
+    const rememberSelection = () => {
+      previousIndex = selectedIndex();
+    };
+
+    let width = stage.clientWidth;
+    const resize = new ResizeObserver(() => {
+      if (stage.clientWidth === width) return;
+      width = stage.clientWidth;
+      if (arranged) rearrange();
+    });
+    resize.observe(stage);
+
+    stage.addEventListener("click", rememberSelection, true);
+    stage.addEventListener("keydown", rememberSelection, true);
+    stage.addEventListener(TAB_STRIP_CHANGE_EVENT, onTabChange);
+    return () => {
+      stage.removeEventListener("click", rememberSelection, true);
+      stage.removeEventListener("keydown", rememberSelection, true);
+      stage.removeEventListener(TAB_STRIP_CHANGE_EVENT, onTabChange);
+      resize.disconnect();
+      for (const anim of [...drifts, ...glides.values()]) anim.cancel();
+    };
+  });
+</script>

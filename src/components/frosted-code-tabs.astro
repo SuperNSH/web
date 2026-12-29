@@ -21,15 +21,15 @@ const tabs = hyperCodeTabs();
     label={label}
     value={tabs[0]?.value}
     items={tabs.map((t) => ({ value: t.value, label: t.label }))}
-    class="w-full items-center [&>[role=tablist]]:frost [&>[role=tablist]]:border-foreground/15 [&>[role=tablist]]:[--frost-fill:72%] [&>[role=tabpanel]]:w-full"
+    class="w-full items-center [&>[role=tablist]]:frost [&>[role=tablist]]:border-foreground/15 dark:[&>[role=tablist]]:border-foreground/25 [&>[role=tablist]]:shadow-none [&>[role=tablist]]:backdrop-blur-xs [&>[role=tablist]]:[--frost-fill:20%] [&>[role=tabpanel]]:w-full"
   >
     {
       tabs.map((tab) => (
         <div slot={`panel-${tab.value}`} class="flex w-full flex-col items-center gap-4">
-          <ProductWindow panel={false} title={tab.file} class="w-full text-start [&>[data-slot=glass]]:[--frost-fill:66%]">
+          <ProductWindow panel={false} title={tab.file} class="w-full text-start [&>[data-slot=glass]]:border-foreground/15 [&>[data-slot=glass]]:shadow-none [&>[data-slot=glass]]:backdrop-blur-xs [&>[data-slot=glass]]:[--frost-fill:20%]">
             <CodeLines code={tab.code} lang={tab.lang} />
           </ProductWindow>
-          <CopyRow value={tab.install} kind="command" size="control" width="wide" copy="icon" class="max-w-[30rem] frost border-foreground/15 text-start [--frost-fill:72%]" />
+          <CopyRow value={tab.install} kind="command" size="control" width="wide" copy="icon" class="max-w-[30rem] frost border-foreground/15 dark:border-foreground/25 text-start shadow-none backdrop-blur-xs [--frost-fill:20%]" />
         </div>
       ))
     }

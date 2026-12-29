@@ -1,0 +1,64 @@
+---
+const segments = 192;
+const arcLength = 32;
+const tilt = -0.72;
+const spin = 0.55;
+const scale = 56;
+const layers = [
+  { id: "webgpu-knot-body", near: 100, far: 55, width: 27, shift: "0 0" },
+  { id: "webgpu-knot-sheen", near: 80, far: 68, width: 11, shift: "-2 -3" },
+  { id: "webgpu-knot-glint", near: 44, far: 62, width: 3, shift: "-3 -5" },
+];
+
+const pointAt = (index: number) => {
+  const a = ((index % segments) / segments) * Math.PI * 4;
+  const radius = 1 + 0.37 * Math.cos(1.5 * a);
+  const x = radius * Math.cos(a - spin);
+  const y = radius * Math.sin(a - spin);
+  const z = 0.37 * Math.sin(1.5 * a);
+  const rise = y * Math.cos(tilt) + z * Math.sin(tilt);
+  const depth = z * Math.cos(tilt) - y * Math.sin(tilt);
+  const lens = 4.6 / (4.6 - depth);
+  return { x: x * scale * lens, y: -rise * scale * lens, depth, over: z > 0 };
+};
+
+const arcs = Array.from({ length: segments / arcLength }, (_, i) => {
+  const run = Array.from({ length: arcLength + 5 }, (__, j) => pointAt(i * arcLength + j));
+  return {
+    d: `M${run.map((point) => `${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join("L")}`,
+    middle: pointAt(i * arcLength + arcLength / 2),
+  };
+}).sort((a, b) => Number(a.middle.over) - Number(b.middle.over) || a.middle.depth - b.middle.depth);
+---
+
+<div data-webgpu-knot class="group/knot absolute inset-0">
+  <svg viewBox="-150 -95 300 190" fill="none" stroke-linejoin="round" class="absolute inset-0 h-full w-full [--knot-light:var(--background)] group-data-live/knot:invisible dark:[--knot-light:var(--foreground)]">
+    <defs>
+      {
+        layers.map((layer) => (
+          <linearGradient id={layer.id} x1="0" y1="-80" x2="0" y2="80" gradientUnits="userSpaceOnUse">
+            <stop offset="0" style={`stop-color:color-mix(in oklab,var(--primary) ${layer.near}%,var(--knot-light))`} />
+            <stop offset="1" style={`stop-color:color-mix(in oklab,var(--primary) ${layer.far}%,var(--background))`} />
+          </linearGradient>
+        ))
+      }
+    </defs>
+    {
+      arcs.map((arc) => (
+        <g>
+          {layers.map((layer) => (
+            <path d={arc.d} stroke={`url(#${layer.id})`} stroke-width={layer.width} transform={`translate(${layer.shift})`} />
+          ))}
+        </g>
+      ))
+    }
+  </svg>
+  <canvas class="invisible absolute inset-0 h-full w-full group-data-live/knot:visible"></canvas>
+</div>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+  import { mountWebgpuKnot } from "#src/lib/webgpu-knot";
+
+  mountEach<HTMLElement>("[data-webgpu-knot]", mountWebgpuKnot);
+</script>

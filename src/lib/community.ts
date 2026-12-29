@@ -1,4 +1,4 @@
-import { libraryRegistry } from "#src/lib/library-registry";
+import { catalogCount } from "#src/lib/library-registry";
 
 export interface CommunityChannel {
   label: string;
@@ -13,7 +13,7 @@ export const communityChannels: readonly CommunityChannel[] = [
   {
     label: "GitHub Organization",
     value: "github.com/SuperNSH",
-    summary: `Source and issues for all ${libraryRegistry.length} libraries.`,
+    summary: `Source and issues for ${catalogCount()}.`,
     href: "https://github.com/SuperNSH",
     external: true,
     primary: true,

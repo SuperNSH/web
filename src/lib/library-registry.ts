@@ -93,6 +93,14 @@ export function librariesByCategory(category: LibraryCategoryId): readonly Libra
   return libraryRegistry.filter((lib) => lib.category === category);
 }
 
+export function codeLibraries(): readonly LibraryRegistryEntry[] {
+  return libraryRegistry.filter((lib) => lib.category !== "tools");
+}
+
+export function catalogCount(noun = "libraries"): string {
+  return `${codeLibraries().length} ${noun} and ${librariesByCategory("tools").length} tools`;
+}
+
 export const LATEST_VERSION = "latest";
 
 export const publishedVersions: readonly string[] = [LATEST_VERSION];

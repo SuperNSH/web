@@ -12,6 +12,7 @@ import { docsForLibrary } from "#src/lib/docs-helpers";
 import {
   librariesByCategory,
   libraryCategories,
+  catalogCount,
   libraryDocHref,
   libraryHomeHref,
   libraryRegistry,
@@ -24,7 +25,7 @@ const allDocs = await getCollection("libraryDocs");
 
 const targetCount = libraryTargets().length;
 const note = [
-  `${libraryRegistry.length} libraries`,
+  catalogCount(),
   targetCount > 0 && `${targetCount} target platforms`,
   "MIT licensed",
 ]
@@ -46,7 +47,7 @@ const tabItems = [
   head={{
     title: "Libraries · supernsh",
     description:
-      `Browse all ${libraryRegistry.length} MIT-licensed supernsh libraries for Native Shell apps in one docs hub.`,
+      `Browse ${catalogCount("MIT-licensed libraries")} for Native Shell apps in one docs hub.`,
   }}
 >
   <Section pad="section">

@@ -71,6 +71,7 @@ const sitemapEnabled = !isNotFound && site.sitemap !== false && head.sitemap !==
       maker={false}
       icon={markUrl}
       hideWordmarkOnPhone={Boolean(library)}
+      class={library && "before:hidden"}
       rowClass="gap-1 sm:gap-2 max-[22.5rem]:px-3 max-[22.5rem]:[&>div:last-child]:gap-0"
     >
       {
