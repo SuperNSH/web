@@ -62,12 +62,11 @@ The README casing test skips docs pages built from a library README. Library des
 
 Set up once:
 
-1. Create the GitHub repository for this folder with `master` as the default branch.
-2. Create an environment named `production` and limit it to `master`.
-3. Check the DNS records of supernsh.dev and any Worker or Pages project that serves it. The first CI deploy overrides an existing origin and conflicting DNS records without asking.
-4. Create a Cloudflare API token. Cloudflare's [GitHub Actions guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) uses the Edit Cloudflare Workers template; limit it to your account and the supernsh.dev zone. Cloudflare's docs do not list the permissions a Custom Domain deploy needs, so if the first deploy fails on a permission, add the one the error names.
-5. Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the `production` environment.
-6. Optional: add the `PUBLIC_*` values from `.env.example` as repository variables. The build job reads them and it is outside the environment, so environment variables do not reach it.
+1. Create an environment named `production` and limit it to `master`.
+2. Check the DNS records of supernsh.dev and any Worker or Pages project that serves it. The first CI deploy overrides an existing origin and conflicting DNS records without asking.
+3. Create a Cloudflare API token. Cloudflare's [GitHub Actions guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) uses the Edit Cloudflare Workers template; limit it to your account and the supernsh.dev zone. Cloudflare's docs do not list the permissions a Custom Domain deploy needs, so if the first deploy fails on a permission, add the one the error names.
+4. Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the `production` environment.
+5. Optional: add the `PUBLIC_*` values from `.env.example` as repository variables. The build job reads them and it is outside the environment, so environment variables do not reach it.
 
 Without the two secrets, the deploy job prints a notice and skips.
 
