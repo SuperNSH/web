@@ -3,7 +3,7 @@
 Run these commands from the web project with Bun and Google Chrome installed.
 
 ```sh
-bun install --cwd scripts/social --frozen-lockfile
+bun install
 bun run social
 bun run social --preset all
 bun run social --preset 04 --seed 72 --scale 900

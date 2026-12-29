@@ -33,9 +33,6 @@ jobs:
       - run: bun run docs:validate
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - run: bun run test
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
 
   build:
     runs-on: ubuntu-latest
@@ -63,6 +60,9 @@ jobs:
           PUBLIC_FIREBASE_APP_ID: ${{ env.DEPLOYS == 'true' && vars.PUBLIC_FIREBASE_APP_ID || '' }}
           PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ env.DEPLOYS == 'true' && vars.PUBLIC_FIREBASE_MEASUREMENT_ID || '' }}
           PUBLIC_TURNSTILE_SITEKEY: ${{ env.DEPLOYS == 'true' && vars.PUBLIC_TURNSTILE_SITEKEY || '' }}
+      - run: bun run test
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: bun run brand:check --errors-only
       - run: bun run i18n:check
       - run: bun run check:links

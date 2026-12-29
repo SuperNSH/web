@@ -54,7 +54,7 @@ bun run deploy:dry
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pull requests and on pushes to `master`, with two jobs side by side. `source` runs typecheck, format, lint, `docs:validate` and tests. `build` runs a remote build, the brand check, the i18n check and `check:links`. A push to `master` then deploys the `dist/` that passed those checks, passed on as the `site-dist` artifact. The deploy job does not build again.
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `master`, with two jobs side by side. `source` runs typecheck, format, lint and `docs:validate`. `build` runs a remote build, the tests (one of them reads the built pages), the brand check, the i18n check and `check:links`. A push to `master` then deploys the `dist/` that passed those checks, passed on as the `site-dist` artifact. The deploy job does not build again.
 
 The README casing test skips docs pages built from a library README. Library descriptions from `Cargo.toml`, `nsh.json` or `package.json` are shown with `supernsh` in lowercase.
 
