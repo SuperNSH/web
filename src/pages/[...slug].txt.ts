@@ -1,0 +1,23 @@
+import type { APIRoute } from "astro";
+import { pageText, type TwinEntry } from "@hmziqrs/brand-core/twins";
+import site from "#src/site";
+import { baseLocale, siteTwins } from "#src/lib/site-index";
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  return (await siteTwins()).map((twin) => ({
+    params: { slug: twin.txt.replace(/^\/+/, "").replace(/\.txt$/, "") },
+    props: { twin },
+  }));
+}
+
+export const GET: APIRoute = ({ props }) => {
+  const twin = props.twin as TwinEntry;
+  return new Response(
+    pageText({ site: { ...site, baseLocale }, entry: { ...twin.entry, path: twin.path }, locale: twin.locale }),
+    {
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    },
+  );
+};

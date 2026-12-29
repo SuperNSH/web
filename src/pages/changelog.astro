@@ -1,0 +1,10 @@
+---
+import { changelogPage } from "@hmziqrs/brand-core/changelog";
+import ReleaseTimelinePage from "#brand/blocks/content/release-timeline-page.astro";
+import Site from "#src/layouts/Site.astro";
+import { changelog } from "#src/lib/release";
+---
+
+<Site head={{ title: "Changelog · supernsh", description: "Every release of the supernsh site, newest first." }}>
+  <ReleaseTimelinePage {...changelogPage(changelog)} title="Changelog" />
+</Site>

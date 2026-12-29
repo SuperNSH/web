@@ -1,34 +1,29 @@
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
+import type { SiteEntry } from "@hmziqrs/brand-core/site-index";
 import { localizedSitemap } from "@hmziqrs/brand-core/i18n/routing";
-import { baseLocale, locales } from "$paraglide/runtime.js";
 import site from "#src/site";
-import { blogPosts } from "#src/lib/blog";
-import { libraryDocHref, libraryHomeHref, libraryRegistry } from "#src/lib/library-registry";
+import { baseLocale, locales, siteIndex } from "#src/lib/site-index";
 
 export const prerender = true;
 
-export const GET: APIRoute = async () => {
-  const allDocs = await getCollection("libraryDocs");
-  const staticPaths = [
-    "/",
-    "/libraries/",
-    "/blog/",
-    "/community/",
-    ...blogPosts.map((post) => `/blog/${post.slug}/`),
-    ...libraryRegistry.map((lib) => libraryHomeHref(lib.slug)),
-    ...allDocs.map((entry) => libraryDocHref(entry.data.library, entry.data.slug)),
-  ];
+function lastmodOf(entry: SiteEntry): string | undefined {
+  const value = entry.updated ?? entry.date;
+  if (!value) return undefined;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 10);
+}
 
+export const GET: APIRoute = async () => {
+  const entries = await siteIndex();
   const xml = localizedSitemap(
-    staticPaths.map((path) => ({ path, locales: ["en"] })),
+    entries.map((entry) => ({
+      path: entry.path,
+      locales: entry.locales,
+      lastmod: lastmodOf(entry),
+      mdTwin: true,
+    })),
     locales,
-    {
-      url: site.url,
-      baseLocale,
-      basePath: site.basePath,
-      trailingSlash: site.trailingSlash,
-    },
+    { url: site.url, baseLocale, basePath: site.basePath, trailingSlash: site.trailingSlash },
   );
   return new Response(xml, {
     headers: {

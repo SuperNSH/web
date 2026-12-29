@@ -1,36 +1,30 @@
 # Changelog
 
-Every release of this site, newest first. The changelog page renders this file with `changelogPage` from `@hmziqrs/brand-core/changelog`.
-
-It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/): a `## [version] - YYYY-MM-DD` heading, an optional title line in italics, then `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed` or `### Security` lists. Collect upcoming changes under `## [Unreleased]`. Start a change that users have to act on with `**Breaking:**` and add a `Migrate:` sub-item.
+Every release of supernsh.dev, newest first. Each library keeps its own changelog in its repository.
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-09
+## [0.2.0] - 2026-12-30
 
-_Search and a dark default_
+_A shader for every library_
 
 ### Added
 
-- Search across every page, from the command bar.
-- A changelog page that reads this file.
+- Every library page opens on its own live shader.
+- Each page has its own social image, a Markdown copy and a plain text copy.
+- `/llms.txt` and `/llms-full.txt` list every page for language models.
+- An RSS feed for the blog, and this changelog.
 
 ### Changed
 
-- Dark is the default theme; light still follows the toggle.
+- The home page opens on real library code and shows which platforms each library supports.
+- The site runs on the published hmziq brand kit 0.7.0.
 
-### Fixed
-
-- Code blocks with no title keep their copy button off the code.
-
-## [0.1.0] - 2026-12-01
+## [0.1.0] - 2026-12-27
 
 _First release_
 
 ### Added
 
-- This site, started from the hmziq Astro boilerplate.
-
-[Unreleased]: https://github.com/example/example/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/example/example/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/example/example/releases/tag/v0.1.0
+- One docs hub for every supernsh library, built from the docs in each repository.
+- Search across all libraries, and one saved choice between Rust and TSX.

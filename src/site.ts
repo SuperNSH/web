@@ -8,8 +8,7 @@ export default defineSite({
   trailingSlash: "always",
   name: "supernsh",
   wordmark: "supernsh",
-  maker: "by hmziq",
-  material: "optical-field",
+  material: "brushed-alloy",
   description: "Dual Rust and TSX libraries for Native Shell apps.",
   sitemap: "/sitemap-index.xml",
   nav: [
@@ -55,19 +54,13 @@ export default defineSite({
         links: [
           { label: "All libraries", href: "/libraries/" },
           { label: "Blog", href: "/blog/" },
+          { label: "Changelog", href: "/changelog/" },
           { label: "Community", href: "/community/" },
           { label: "GitHub org", href: "https://github.com/SuperNSH" },
         ],
       },
     ],
   },
-  og: {
-    image: {
-      src: "/og.png",
-      width: 1200,
-      height: 630,
-      alt: "supernsh: libraries for Native Shell apps",
-    },
-  },
-  icons: { dir: "./public" },
+  feeds: { rss: "/feed.xml", title: "supernsh blog" },
+  icons: { dir: "./icons" },
 });

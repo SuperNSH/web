@@ -26,14 +26,7 @@
     },
     "surface": {
       "type": "string",
-      "enum": [
-        "Rust + TSX",
-        "Rust + CLI",
-        "Rust",
-        "TSX",
-        "CLI",
-        "Template"
-      ]
+      "enum": ["Rust + TSX", "Rust + CLI", "Rust", "TSX", "CLI", "Template"]
     },
     "install": {
       "type": "object",
@@ -57,14 +50,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": [
-          "macOS",
-          "iOS",
-          "Android",
-          "Windows",
-          "Linux",
-          "Web"
-        ]
+        "enum": ["macOS", "iOS", "Android", "Windows", "Linux", "Web"]
       }
     },
     "features": {
@@ -82,10 +68,7 @@
             "minLength": 1
           }
         },
-        "required": [
-          "title",
-          "body"
-        ],
+        "required": ["title", "body"],
         "additionalProperties": false
       }
     },
@@ -109,22 +92,10 @@
           },
           "lang": {
             "type": "string",
-            "enum": [
-              "typescript",
-              "rust",
-              "bash",
-              "json",
-              "toml",
-              "text"
-            ]
+            "enum": ["typescript", "rust", "bash", "json", "toml", "text"]
           }
         },
-        "required": [
-          "label",
-          "file",
-          "displayFile",
-          "lang"
-        ],
+        "required": ["label", "file", "displayFile", "lang"],
         "additionalProperties": false
       }
     },
@@ -140,12 +111,7 @@
           },
           "tab": {
             "type": "string",
-            "enum": [
-              "get-started",
-              "guides",
-              "examples",
-              "api"
-            ]
+            "enum": ["get-started", "guides", "examples", "api"]
           },
           "items": {
             "minItems": 1,
@@ -167,41 +133,22 @@
                 },
                 "lang": {
                   "type": "string",
-                  "enum": [
-                    "rust",
-                    "tsx",
-                    "both"
-                  ]
+                  "enum": ["rust", "tsx", "both"]
                 },
                 "badge": {
                   "type": "string"
                 }
               },
-              "required": [
-                "slug",
-                "file",
-                "title"
-              ],
+              "required": ["slug", "file", "title"],
               "additionalProperties": false
             }
           }
         },
-        "required": [
-          "label",
-          "tab",
-          "items"
-        ],
+        "required": ["label", "tab", "items"],
         "additionalProperties": false
       }
     }
   },
-  "required": [
-    "slug",
-    "name",
-    "shortName",
-    "tagline",
-    "install",
-    "groups"
-  ],
+  "required": ["slug", "name", "shortName", "tagline", "install", "groups"],
   "additionalProperties": false
 }

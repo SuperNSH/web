@@ -33,7 +33,8 @@ void main() {
   gl_FragColor = vec4(color * alpha, alpha);
 }
 `;
-function link(gl) {
+/** @type {(gl: WebGLRenderingContext) => WebGLProgram | null} */
+const link = (gl) => {
   const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, VERTEX],
@@ -47,8 +48,9 @@ function link(gl) {
   }
   gl.linkProgram(program);
   return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
-}
-function prepare(gl) {
+};
+/** @type {(gl: WebGLRenderingContext) => Record<"res" | "time" | "base" | "hot" | "pointer" | "scale", WebGLUniformLocation | null> | null} */
+const prepare = (gl) => {
   const program = link(gl);
   if (!program) return null;
   gl.useProgram(program);
@@ -57,6 +59,7 @@ function prepare(gl) {
   const corner = gl.getAttribLocation(program, "corner");
   gl.enableVertexAttribArray(corner);
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+  /** @type {(name: string) => WebGLUniformLocation | null} */
   const at = (name) => gl.getUniformLocation(program, name);
   return {
     res: at("res"),
@@ -66,15 +69,16 @@ function prepare(gl) {
     pointer: at("pointer"),
     scale: at("scale"),
   };
-}
-window.paint = ({ width, time, scale, base, hot }) => {
+};
+/** @type {(options: { width: number, time: number, scale: number, base: number[], hot: number[] }) => string} */
+const paint = ({ width, time, scale, base, hot }) => {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = 1024;
   const gl = canvas.getContext("webgl", { alpha: false, preserveDrawingBuffer: true });
-  if (!gl?.getExtension("OES_standard_derivatives")) throw Error("WebGL derivatives unavailable");
+  if (!gl?.getExtension("OES_standard_derivatives")) throw new Error("WebGL derivatives unavailable");
   const u = prepare(gl);
-  if (!u) throw Error("Contour shader failed to compile");
+  if (!u) throw new Error("Contour shader failed to compile");
   gl.uniform2f(u.res, width, 1024);
   gl.uniform1f(u.time, time);
   gl.uniform1f(u.scale, scale);
@@ -85,3 +89,4 @@ window.paint = ({ width, time, scale, base, hot }) => {
   gl.getExtension("WEBGL_lose_context")?.loseContext();
   return data;
 };
+Object.assign(window, { paint });
