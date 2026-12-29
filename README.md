@@ -91,7 +91,6 @@ Copy `.env.example` to `.env` and fill in what the site uses. Blank values stay 
 Every page gets its own image at `/og/<path>.png`, drawn at build time by `src/lib/og.ts`. The pictures behind the cards are in `src/assets/og`: one per library, plus `site.jpg` for everything else. After changing a shader, build and preview the site, then draw them again:
 
 ```sh
-(cd scripts/social && bun install)
 bun scripts/social/library-og.js http://localhost:4321
 ```
 
