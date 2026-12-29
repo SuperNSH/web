@@ -1,0 +1,99 @@
+---
+import HyperLanding from "#src/components/hyper-landing.astro";
+---
+
+<HyperLanding />
+
+<script>
+  import { heroShaders, mountHeroShader, mountShader, type HeroShader } from "#src/lib/hero-shaders";
+  import { libraryIdentities } from "#src/lib/library-identity";
+  import { libraryShader, shaderLibraries } from "#src/lib/library-shaders";
+
+  const names = Object.keys(heroShaders) as HeroShader[];
+  const all = ["current", ...names, ...shaderLibraries];
+  const asked = new URLSearchParams(window.location.search).get("v") ?? "current";
+  const picked = names.find((name) => name === asked);
+  const library = shaderLibraries.find((name) => name === asked);
+  const current = document.querySelector<HTMLElement>("[data-slot='shader-material']");
+
+  if ((picked || library) && current) {
+    const canvas = document.createElement("canvas");
+    canvas.className = "absolute inset-0 h-full w-full";
+    canvas.setAttribute("aria-hidden", "true");
+    current.after(canvas);
+    const tone = libraryIdentities.find((identity) => identity.slug === library)?.tone;
+    const mounted = library
+      ? mountShader(canvas, libraryShader(library), `--${tone}`)
+      : picked !== undefined && mountHeroShader(canvas, picked);
+    if (mounted) current.remove();
+    else canvas.remove();
+  }
+
+  const active = library ?? picked ?? "current";
+  const show = (name: string) => {
+    window.location.search = `?v=${name}`;
+  };
+  const step = (by: number) => {
+    show(all[(all.indexOf(active) + by + all.length) % all.length] ?? "current");
+  };
+
+  const control = "whitespace-nowrap rounded-control border border-border bg-background px-3 py-1.5 text-foreground";
+  const button = (label: string, name: string, press: () => void) => {
+    const made = document.createElement("button");
+    made.type = "button";
+    made.textContent = label;
+    made.className = control;
+    made.setAttribute("aria-label", name);
+    made.addEventListener("click", press);
+    return made;
+  };
+
+  const select = document.createElement("select");
+  select.className = `${control} capitalize`;
+  select.setAttribute("aria-label", "Variant");
+  select.add(new Option("current", "current"));
+  for (const [label, list] of [
+    ["Hero", names],
+    ["Libraries", shaderLibraries],
+  ] as const) {
+    const group = document.createElement("optgroup");
+    group.label = label;
+    for (const name of list) group.append(new Option(name, name));
+    select.append(group);
+  }
+  select.value = active;
+  select.addEventListener("change", () => show(select.value));
+
+  const bare = button("Shader only", "Toggle hero text", () => {
+    const hero = document.querySelector("main section");
+    const hide = bare.getAttribute("aria-pressed") === "false";
+    bare.setAttribute("aria-pressed", String(hide));
+    bare.textContent = hide ? "Show text" : "Shader only";
+    for (const part of hero?.querySelectorAll<HTMLElement>("h1, [data-slot='button'], .hero-copy-shadow, .frost, .hero-scrim-center") ?? []) {
+      part.style.visibility = hide ? "hidden" : "";
+    }
+  });
+  bare.setAttribute("aria-pressed", "false");
+
+  window.addEventListener("keydown", (event) => {
+    if (event.target === select) return;
+    if (event.key === "ArrowLeft") step(-1);
+    if (event.key === "ArrowRight") step(1);
+  });
+
+  const count = document.createElement("span");
+  count.className = "px-2 tabular-nums text-foreground";
+  count.textContent = `${all.indexOf(active) + 1}/${all.length}`;
+
+  const nav = document.createElement("nav");
+  nav.setAttribute("aria-label", "Hero variants");
+  nav.className = "dark fixed bottom-14 left-3 z-50 flex w-max max-w-[calc(100%-1.5rem)] items-center gap-1 rounded-control border border-border bg-background p-1 text-sm";
+  nav.append(
+    button("←", "Previous variant", () => step(-1)),
+    select,
+    button("→", "Next variant", () => step(1)),
+    count,
+    bare,
+  );
+  document.body.append(nav);
+</script>

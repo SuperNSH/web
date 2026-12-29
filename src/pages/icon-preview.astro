@@ -1,0 +1,219 @@
+---
+import { getCollection } from "astro:content";
+import { Check } from "@lucide/astro";
+import Site from "#src/layouts/Site.astro";
+import PageIntro from "#brand/blocks/site/page-intro.astro";
+import Section from "#brand/blocks/site/section.astro";
+import OutlineCard from "#brand/blocks/site/outline-card.astro";
+import IconTile from "#brand/components/icon-tile.astro";
+import ListRow from "#brand/components/list-row.astro";
+import TabStrip from "#brand/components/tab-strip.astro";
+import Tag from "#brand/components/tag.astro";
+import { dropdownItem, dropdownLabel } from "#brand/starwind/dropdown/variants.ts";
+import LibraryIcon from "#src/components/library-icon.astro";
+import { docsForLibrary } from "#src/lib/docs-helpers";
+import {
+  catalogCount,
+  librariesByCategory,
+  libraryCategories,
+  libraryRegistry,
+  type LibraryRegistryEntry,
+} from "#src/lib/library-registry";
+
+const allDocs = await getCollection("libraryDocs");
+const themes = [
+  { mode: "dark", label: "Dark" },
+  { mode: "light", label: "Light" },
+] as const;
+const sizes = [
+  { px: 16, class: "size-4" },
+  { px: 20, class: "size-[1.25rem]" },
+  { px: 24, class: "size-6" },
+  { px: 32, class: "size-8" },
+  { px: 48, class: "size-12" },
+];
+const defaultSlug = "query";
+
+const searchTitle = (lib: LibraryRegistryEntry) => {
+  const doc = docsForLibrary(allDocs, lib.slug)[0];
+  return doc ? `${lib.name} · ${doc.data.title}` : lib.name;
+};
+const menuNeighbours = (lib: LibraryRegistryEntry) => {
+  const group = librariesByCategory(lib.category);
+  const start = Math.max(0, Math.min(group.indexOf(lib) - 1, group.length - 3));
+  return group.slice(start, start + 3);
+};
+---
+
+<Site head={{ title: "Icon preview · supernsh", description: "One icon per supernsh library, shown in use.", sitemap: false }}>
+  <Section pad="section">
+    <PageIntro
+      title="Library icons"
+      accent="icons"
+      lede="One proposed icon per library, on dark and light."
+      note={catalogCount()}
+    />
+
+    <div class="flex flex-col gap-16 pt-8">
+      <div class="flex flex-col gap-4">
+        <h2 class="font-heading text-xl font-semibold text-foreground">All icons</h2>
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {
+            themes.map((theme) => (
+              <div class:list={[theme.mode, "flex flex-col gap-6 rounded-card border border-border bg-background p-4 text-foreground"]}>
+                <p class="text-sm font-medium text-muted-foreground">{theme.label}</p>
+                {libraryCategories.map((cat) => (
+                  <div class="flex flex-col gap-3">
+                    <h3 class="text-sm font-semibold text-foreground">{cat.label}</h3>
+                    <ul class="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6 lg:grid-cols-5">
+                      {librariesByCategory(cat.id).map((lib) => (
+                        <li class="flex min-w-0 flex-col items-center gap-2 text-center">
+                          <LibraryIcon slug={lib.slug} class="size-8 text-brand-ink" />
+                          <span class="text-xs wrap-anywhere text-muted-foreground">{lib.slug}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <h2 class="font-heading text-xl font-semibold text-foreground">Real sizes</h2>
+        <p class="text-sm text-muted-foreground">{sizes.map((size) => size.px).join(", ")} px. Dark first, then light.</p>
+        <ul class="grid grid-cols-1 gap-x-8 gap-y-4 xl:grid-cols-2">
+          {
+            libraryRegistry.map((lib) => (
+              <li class="grid grid-cols-2 items-center gap-1 sm:grid-cols-[8rem_1fr_1fr]">
+                <span class="col-span-2 text-sm font-medium text-foreground sm:col-span-1">{lib.slug}</span>
+                {themes.map((theme) => (
+                  <div class:list={[theme.mode, "flex min-w-0 items-center justify-between gap-1 rounded-control border border-border bg-background p-2 text-foreground"]}>
+                    {sizes.map((size) => (
+                      <LibraryIcon slug={lib.slug} class={`${size.class} shrink-0`} />
+                    ))}
+                  </div>
+                ))}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="flex flex-col gap-4" data-icon-context>
+        <h2 class="font-heading text-xl font-semibold text-foreground">In context</h2>
+        <p class="text-sm text-muted-foreground">
+          Pick a library. These are samples. Today only the landing grid shows icons.
+        </p>
+        <TabStrip
+          variant="segmented"
+          driver="pressed"
+          label="Library shown in the samples"
+          value={defaultSlug}
+          items={libraryRegistry.map((lib) => ({ value: lib.slug, label: lib.slug }))}
+          class="flex h-auto max-w-full flex-wrap self-stretch overflow-visible"
+        />
+        {
+          libraryRegistry.map((lib) => (
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-2" data-sample={lib.slug} hidden={lib.slug !== defaultSlug}>
+              {themes.map((theme) => (
+                <div class:list={[theme.mode, "flex min-w-0 flex-col gap-6 rounded-card border border-border bg-background p-4 text-foreground"]}>
+                  <p class="text-sm font-medium text-muted-foreground">{theme.label}</p>
+
+                  <div class="flex flex-col gap-2">
+                    <h3 class="text-sm font-semibold">Library hero title</h3>
+                    <div class="flex items-center gap-4">
+                      <LibraryIcon slug={lib.slug} class="size-12 shrink-0 text-brand-ink" />
+                      <p class="min-w-0 font-heading text-section font-semibold wrap-anywhere">{lib.name}</p>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-col gap-2">
+                    <h3 class="text-sm font-semibold">Libraries page card</h3>
+                    <OutlineCard class="flex flex-col gap-3 text-start">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex min-w-0 items-center gap-3">
+                          <IconTile>
+                            <LibraryIcon slug={lib.slug} class="size-5" />
+                          </IconTile>
+                          <span class="min-w-0 font-heading text-base font-semibold wrap-anywhere">{lib.name}</span>
+                        </div>
+                        <Tag tone={lib.tone} variant="outline">v{lib.version}</Tag>
+                      </div>
+                      <p class="text-sm text-muted-foreground">{lib.tagline}</p>
+                      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
+                        <span class="font-mono text-muted-foreground">{lib.surface}</span>
+                        <span class="flex gap-3 font-medium">
+                          <span>Home</span>
+                          <span class="text-primary">Docs</span>
+                        </span>
+                      </div>
+                    </OutlineCard>
+                  </div>
+
+                  <div class="flex flex-col gap-2">
+                    <h3 class="text-sm font-semibold">Library switcher menu</h3>
+                    <div class="w-64 max-w-full rounded-overlay border border-border p-1 shadow-overlay">
+                      <p class={dropdownLabel()}>{libraryCategories.find((cat) => cat.id === lib.category)?.label}</p>
+                      {menuNeighbours(lib).map((row) => (
+                        <div class:list={[dropdownItem(), "text-sm", row.slug === lib.slug && "bg-accent text-accent-foreground"]}>
+                          <LibraryIcon slug={row.slug} class="size-4 shrink-0" />
+                          <span class="min-w-0 flex-1 truncate">{row.slug}</span>
+                          {row.slug === lib.slug && <Check class="size-4 text-primary" aria-hidden="true" />}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div class="flex flex-col gap-2">
+                    <h3 class="text-sm font-semibold">Search result row</h3>
+                    <div class="rounded-overlay border border-border p-2 shadow-overlay">
+                      <ListRow class="rounded-card-inner bg-foreground/8 px-4 py-2 text-sm">
+                        <LibraryIcon slot="leading" slug={lib.slug} class="size-[1.25rem] text-muted-foreground" />
+                        <span slot="title" class="block truncate">{searchTitle(lib)}</span>
+                        <span slot="meta" class="block truncate text-muted-foreground">{lib.tagline}</span>
+                      </ListRow>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-col gap-2">
+                    <h3 class="text-sm font-semibold">Landing page library wall</h3>
+                    <div class="flex items-center gap-2 text-sm font-medium">
+                      <IconTile class="size-8 text-primary">
+                        <LibraryIcon slug={lib.slug} class="size-4" />
+                      </IconTile>
+                      <span class="min-w-0">{lib.shortName}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))
+        }
+      </div>
+
+      <p class="text-xs text-muted-foreground">
+        WebGPU logo by <a href="https://www.w3.org/2023/02/webgpu-logos.html" class="underline">W3C</a>,
+        <a href="https://creativecommons.org/licenses/by/4.0/" class="underline">CC BY 4.0</a>, recolored.
+      </p>
+    </div>
+  </Section>
+</Site>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+  import { TAB_STRIP_CHANGE_EVENT } from "@hmziqrs/brand-core/tab-strip";
+
+  mountEach<HTMLElement>("[data-icon-context]", (root) => {
+    const show = (event: Event) => {
+      const { value } = (event as CustomEvent<{ value: string }>).detail;
+      for (const sample of root.querySelectorAll<HTMLElement>("[data-sample]")) {
+        sample.hidden = sample.dataset.sample !== value;
+      }
+    };
+    root.addEventListener(TAB_STRIP_CHANGE_EVENT, show);
+    return () => root.removeEventListener(TAB_STRIP_CHANGE_EVENT, show);
+  });
+</script>
