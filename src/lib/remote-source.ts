@@ -45,7 +45,9 @@ function limiter(concurrency: number) {
   };
 }
 
-type RequesterOptions = Required<Pick<RemoteSourceOptions, "fetch" | "sleep" | "timeoutMilliseconds" | "retries" | "concurrency">> &
+type RequesterOptions = Required<
+  Pick<RemoteSourceOptions, "fetch" | "sleep" | "timeoutMilliseconds" | "retries" | "concurrency">
+> &
   Pick<RemoteSourceOptions, "token">;
 
 function createRequester({ fetch, token, sleep, timeoutMilliseconds, retries, concurrency }: RequesterOptions) {
@@ -62,12 +64,7 @@ function createRequester({ fetch, token, sleep, timeoutMilliseconds, retries, co
     };
   }
 
-  async function request(
-    url: string,
-    accept: string,
-    repo: string,
-    file: string,
-  ): Promise<string | null> {
+  async function request(url: string, accept: string, repo: string, file: string): Promise<string | null> {
     let reason = "";
     for (let tries = 0; tries <= retries; tries += 1) {
       let wait = BASE_BACKOFF_MILLISECONDS * 2 ** tries;
@@ -139,12 +136,7 @@ export function createRemoteSource(options: RemoteSourceOptions) {
     const key = `${repo.replace("/", "__")}@${sha}/${file}`;
     const cached = await cache.read(key);
     if (cached !== undefined) return cached;
-    const body = await request(
-      `https://raw.githubusercontent.com/${repo}/${sha}/${file}`,
-      "text/plain",
-      repo,
-      file,
-    );
+    const body = await request(`https://raw.githubusercontent.com/${repo}/${sha}/${file}`, "text/plain", repo, file);
     await cache.write(key, body);
     return body;
   }

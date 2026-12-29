@@ -78,7 +78,9 @@ export function mountShader(canvas: HTMLCanvasElement, body: string, accentToken
     if (!shader) return undefined;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(shader));
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(shader) ?? "Library shader failed to compile");
+    }
     gl.attachShader(program, shader);
   }
   gl.linkProgram(program);

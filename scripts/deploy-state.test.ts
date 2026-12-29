@@ -15,7 +15,9 @@ const state = deployState(site, librariesFingerprint(commits));
 const recorded = `deploy-state-${state}-42-1`;
 
 async function rebuilds(event: string, now: string, last: string): Promise<boolean> {
-  const workflow = Bun.YAML.parse(await readFile(path.join(root, ".github/workflows/rebuild.yml"), "utf-8")) as Workflow;
+  const workflow = Bun.YAML.parse(
+    await readFile(path.join(root, ".github/workflows/rebuild.yml"), "utf-8"),
+  ) as Workflow;
   const script = workflow.jobs.changed?.steps.find((step) => step.id === "compare")?.run;
   if (!script) throw new Error("rebuild.yml has no compare step");
   const output = path.join(tmpdir(), `deploy-state-${crypto.randomUUID()}`);

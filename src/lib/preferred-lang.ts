@@ -81,11 +81,15 @@ document.addEventListener(TAB_STRIP_CHANGE_EVENT, (event) => {
   if (!strip || !lang) return;
   const langs = itemsOf(strip).map(langOf);
   if (!langs.includes("tsx") || !langs.includes("rust")) return;
-  const focused = document.activeElement instanceof HTMLElement && strip.contains(document.activeElement) ? document.activeElement : undefined;
+  const focused =
+    document.activeElement instanceof HTMLElement && strip.contains(document.activeElement)
+      ? document.activeElement
+      : undefined;
   const top = focused?.getBoundingClientRect().top;
   save(lang);
   apply();
-  if (focused && top !== undefined) window.scrollBy({ top: focused.getBoundingClientRect().top - top, behavior: "instant" });
+  if (focused && top !== undefined)
+    window.scrollBy({ top: focused.getBoundingClientRect().top - top, behavior: "instant" });
 });
 
 window.addEventListener("pageshow", apply);

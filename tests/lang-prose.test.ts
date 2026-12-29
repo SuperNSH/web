@@ -3,11 +3,7 @@ import { createMarkdownProcessor } from "@astrojs/markdown-remark";
 import { callout } from "@hmziqrs/brand-core/markdown/callout";
 import { codeMeta } from "@hmziqrs/brand-core/markdown/code-meta";
 import { rehypeBuildCodeTabs, rehypeMarkCodeTabs } from "../src/lib/markdown/code-tabs";
-import {
-  containerDirective,
-  hasLanguageToggle,
-  langProseRemarkPlugins,
-} from "../src/lib/markdown/lang-prose";
+import { containerDirective, hasLanguageToggle, langProseRemarkPlugins } from "../src/lib/markdown/lang-prose";
 
 const processor = await createMarkdownProcessor({
   syntaxHighlight: false,
@@ -76,17 +72,7 @@ describe("language prose directives", () => {
   });
 
   test("renders directive blocks case-insensitively and preserves code fence examples", async () => {
-    const md = [
-      ":::TSX",
-      "Inside.",
-      ":::",
-      "",
-      "```markdown",
-      ":::tsx",
-      "literal",
-      ":::",
-      "```",
-    ].join("\n");
+    const md = [":::TSX", "Inside.", ":::", "", "```markdown", ":::tsx", "literal", ":::", "```"].join("\n");
     const html = await render(md);
     expect(html.split("data-lang-prose=").length - 1).toBe(1);
     expect(html).toContain(":::tsx\nliteral\n:::");

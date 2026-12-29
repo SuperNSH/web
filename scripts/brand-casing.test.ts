@@ -13,7 +13,9 @@ const readmeFallback = /<div\b[^>]*\sdata-docs-source="readme"/;
 
 function miscased(html: string): string | undefined {
   if (readmeFallback.test(html)) return undefined;
-  return visibleText(html).match(/.{0,40}SuperNSH.{0,40}/)?.[0].trim();
+  return visibleText(html)
+    .match(/.{0,40}SuperNSH.{0,40}/)?.[0]
+    .trim();
 }
 
 function visibleText(html: string): string {

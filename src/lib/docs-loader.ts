@@ -20,7 +20,10 @@ function parseFrontmatter(raw: string): { data: Record<string, string>; body: st
     const colon = line.indexOf(":");
     if (colon === -1) continue;
     const key = line.slice(0, colon).trim();
-    const val = line.slice(colon + 1).trim().replace(/^["']|["']$/g, "");
+    const val = line
+      .slice(colon + 1)
+      .trim()
+      .replace(/^["']|["']$/g, "");
     if (key) data[key] = val;
   }
   return { data, body: match[2] };
@@ -81,12 +84,7 @@ async function storeMarkdownEntry(
   });
 }
 
-async function loadFromManifest(
-  ctx: LoaderContext,
-  entries: DataEntry[],
-  lib: Library,
-  manifest: SiteDocsManifest,
-) {
+async function loadFromManifest(ctx: LoaderContext, entries: DataEntry[], lib: Library, manifest: SiteDocsManifest) {
   let order = 0;
   for (const group of manifest.groups) {
     for (const item of group.items) {

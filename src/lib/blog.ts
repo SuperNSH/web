@@ -84,8 +84,7 @@ export const blogPosts: readonly BlogPostEntry[] = [
   {
     slug: "one-widget-tree-native-renderers",
     title: "One widget tree, native renderers on Apple, Android and Linux",
-    summary:
-      "How nsh-widgets draws one tree with WidgetKit, Android RemoteViews, KDE Plasma, GNOME Shell and GTK.",
+    summary: "How nsh-widgets draws one tree with WidgetKit, Android RemoteViews, KDE Plasma, GNOME Shell and GTK.",
     date: "2026-12-01",
     readingTime: "1 min read",
     topic: "Releases",

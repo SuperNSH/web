@@ -18,10 +18,8 @@ const NO_SCRIPT_ONLY = "[[data-preferred-lang]_&]:hidden";
 const CODE_CONTENT = /<(pre|code)\b[^>]*>[\s\S]*?<\/\1>/gi;
 const COPY_ATTR = /\bdata-copy-text="[^"]*"/gi;
 const LANG_TABS = /<div\b[^>]*\bdata-lang-tabs(?:="")?(?=[\s>])/i;
-const LANG_PROSE_TSX =
-  /<div\b(?=[^>]*\bdata-lang-prose(?:="")?(?=[\s>]))(?=[^>]*\bdata-lang="tsx")[^>]*>/i;
-const LANG_PROSE_RUST =
-  /<div\b(?=[^>]*\bdata-lang-prose(?:="")?(?=[\s>]))(?=[^>]*\bdata-lang="rust")[^>]*>/i;
+const LANG_PROSE_TSX = /<div\b(?=[^>]*\bdata-lang-prose(?:="")?(?=[\s>]))(?=[^>]*\bdata-lang="tsx")[^>]*>/i;
+const LANG_PROSE_RUST = /<div\b(?=[^>]*\bdata-lang-prose(?:="")?(?=[\s>]))(?=[^>]*\bdata-lang="rust")[^>]*>/i;
 
 const isLang = (name: string): name is Lang => name === "tsx" || name === "rust";
 
@@ -72,17 +70,13 @@ function checkUnclosedLangDirectives(node: PositionedNode, source: string, fileP
 }
 
 export function remarkCheckLangDirectives() {
-  return (tree: PositionedNode, file: { value?: unknown; path?: string }) => {
-    const source = typeof file.value === "string" ? file.value : String(file.value ?? "");
+  return (tree: PositionedNode, file: { value?: string | Uint8Array; path?: string }) => {
+    const source = typeof file.value === "string" ? file.value : new TextDecoder().decode(file.value);
     checkUnclosedLangDirectives(tree, source, file.path);
   };
 }
 
-export const langProseRemarkPlugins = [
-  remarkDirective,
-  directiveSource,
-  remarkCheckLangDirectives,
-] as const;
+export const langProseRemarkPlugins = [remarkDirective, directiveSource, remarkCheckLangDirectives] as const;
 
 export function containerDirective(state: DirectiveState, node: DirectiveNode) {
   const name = node.name.toLowerCase();

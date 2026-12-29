@@ -1,11 +1,6 @@
 import type { CodeLanguage } from "@hmziqrs/brand-core/data";
 import { libraryIdentities, type LibraryIdentity } from "#src/lib/library-identity";
-import {
-  demoUrl,
-  readPackageFacts,
-  readPackageList,
-  type PackageList,
-} from "#src/lib/library-metadata";
+import { demoUrl, readPackageFacts, readPackageList, type PackageList } from "#src/lib/library-metadata";
 import { createRepoFiles } from "#src/lib/repo-files";
 import { checkManifest, parseManifest, type SiteDocsManifest } from "#src/lib/site-docs-schema";
 
@@ -53,10 +48,7 @@ export async function readRepoFile(lib: LibraryIdentity, file: string): Promise<
   return (await sharedState().repoFiles).readRepoFile(lib, file);
 }
 
-function loadExamples(
-  lib: LibraryIdentity,
-  manifest: SiteDocsManifest | null,
-): Promise<LibraryCodeSample[]> {
+function loadExamples(lib: LibraryIdentity, manifest: SiteDocsManifest | null): Promise<LibraryCodeSample[]> {
   return Promise.all(
     (manifest?.examples ?? []).map(async (example) => {
       const code = await readRepoFile(lib, `site-docs/${example.file}`);
@@ -97,8 +89,7 @@ async function loadDemo(lib: LibraryIdentity): Promise<string | undefined> {
 
 async function loadLibrary(lib: LibraryIdentity): Promise<Library> {
   const read = (file: string) => readRepoFile(lib, file);
-  const list = async (directory: string) =>
-    (await sharedState().repoFiles).listRepoDirectories(lib, directory);
+  const list = async (directory: string) => (await sharedState().repoFiles).listRepoDirectories(lib, directory);
   const [manifest, facts, packages, demo] = await Promise.all([
     loadManifest(lib),
     readPackageFacts(read, lib.repo),

@@ -3,12 +3,7 @@ import type { LibraryCategoryId } from "#src/lib/library-identity";
 import { loadLibraries, type Library } from "#src/lib/load-libraries";
 
 export type { LibraryCategoryId } from "#src/lib/library-identity";
-export {
-  loadLibraries,
-  type Library,
-  type LibraryCodeSample,
-  type LibraryFeature,
-} from "#src/lib/load-libraries";
+export { loadLibraries, type Library, type LibraryCodeSample, type LibraryFeature } from "#src/lib/load-libraries";
 
 export type LibraryRegistryEntry = Library;
 

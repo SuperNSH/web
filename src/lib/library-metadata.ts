@@ -31,9 +31,7 @@ function tomlString(lines: readonly string[], key: string): string | undefined {
 }
 
 function inheritsWorkspace(lines: readonly string[], key: string): boolean {
-  const pattern = new RegExp(
-    `^\\s*${key}(\\.workspace\\s*=\\s*true|\\s*=\\s*\\{\\s*workspace\\s*=\\s*true)`,
-  );
+  const pattern = new RegExp(`^\\s*${key}(\\.workspace\\s*=\\s*true|\\s*=\\s*\\{\\s*workspace\\s*=\\s*true)`);
   return lines.some((line) => pattern.test(line));
 }
 
@@ -41,8 +39,7 @@ export function parseCargoFacts(toml: string): PackageFacts {
   const pkg = tableLines(toml, "package");
   const workspace = tableLines(toml, "workspace.package");
   const read = (key: string): string | undefined =>
-    tomlString(pkg, key) ??
-    (pkg.length === 0 || inheritsWorkspace(pkg, key) ? tomlString(workspace, key) : undefined);
+    tomlString(pkg, key) ?? (pkg.length === 0 || inheritsWorkspace(pkg, key) ? tomlString(workspace, key) : undefined);
   return { name: tomlString(pkg, "name"), version: read("version"), description: read("description") };
 }
 
@@ -97,16 +94,7 @@ export interface PackageSource {
   list: (directory: string) => Promise<string[]>;
 }
 
-const INTERNAL_DIRECTORIES = new Set([
-  "benches",
-  "e2e",
-  "examples",
-  "ext",
-  "fixtures",
-  "test",
-  "tests",
-  "tools",
-]);
+const INTERNAL_DIRECTORIES = new Set(["benches", "e2e", "examples", "ext", "fixtures", "test", "tests", "tools"]);
 
 export function parseWorkspaceMembers(toml: string): string[] {
   const body = tableLines(toml, "workspace").join("\n");
@@ -146,9 +134,7 @@ function exportNames(raw: string | null, label: string): string[] {
 
 export async function readPackageList(source: PackageSource, repo: string): Promise<PackageList> {
   const root = await source.read("Cargo.toml");
-  const expanded = await Promise.all(
-    parseWorkspaceMembers(root ?? "").map((member) => expandMember(source, member)),
-  );
+  const expanded = await Promise.all(parseWorkspaceMembers(root ?? "").map((member) => expandMember(source, member)));
   const members = expanded
     .flat()
     .filter((member) => member !== ".")
@@ -156,10 +142,7 @@ export async function readPackageList(source: PackageSource, repo: string): Prom
     .sort();
   const found = await Promise.all(
     members.map(async (member) => {
-      const [cargo, nsh] = await Promise.all([
-        source.read(`${member}/Cargo.toml`),
-        source.read(`${member}/nsh.json`),
-      ]);
+      const [cargo, nsh] = await Promise.all([source.read(`${member}/Cargo.toml`), source.read(`${member}/nsh.json`)]);
       const crate = cargo === null ? null : parsePublishedCrate(cargo, root ?? "");
       return { crate, imports: crate ? exportNames(nsh, `${repo}/${member}/nsh.json`) : [] };
     }),
@@ -167,9 +150,7 @@ export async function readPackageList(source: PackageSource, repo: string): Prom
   const rootCrate = root === null ? null : parsePublishedCrate(root);
   const rootImports = exportNames(await source.read("nsh.json"), `${repo}/nsh.json`);
   return {
-    crates: [rootCrate, ...found.map((entry) => entry.crate)].filter(
-      (crate): crate is CrateFacts => crate !== null,
-    ),
+    crates: [rootCrate, ...found.map((entry) => entry.crate)].filter((crate): crate is CrateFacts => crate !== null),
     imports: [...new Set([...rootImports, ...found.flatMap((entry) => entry.imports)])],
   };
 }

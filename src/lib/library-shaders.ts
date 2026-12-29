@@ -1,21 +1,6 @@
-import {
-  query,
-  form,
-  http,
-  presence,
-  icons,
-} from "#src/lib/shaders/core";
-import {
-  webgpu,
-  skia,
-} from "#src/lib/shaders/graphics";
-import {
-  auth,
-  biometrics,
-  secureStorage,
-  firebase,
-  amplify,
-} from "#src/lib/shaders/auth";
+import { query, form, http, presence, icons } from "#src/lib/shaders/core";
+import { webgpu, skia } from "#src/lib/shaders/graphics";
+import { auth, biometrics, secureStorage, firebase, amplify } from "#src/lib/shaders/auth";
 import {
   widgets,
   camera,
@@ -39,11 +24,7 @@ import {
   share,
   wakeLock,
 } from "#src/lib/shaders/system";
-import {
-  starter,
-  iconGenerator,
-  nativeDeps,
-} from "#src/lib/shaders/tools";
+import { starter, iconGenerator, nativeDeps } from "#src/lib/shaders/tools";
 import { stage } from "#src/lib/shaders/stage";
 
 const bodies = {

@@ -49,9 +49,7 @@ async function validateLibrary(files: RepoFiles, lib: LibraryIdentity): Promise<
 
 async function schemaDrift(): Promise<string[]> {
   const published = await readOptionalFile(SCHEMA_FILE);
-  const matches =
-    published !== null &&
-    JSON.stringify(JSON.parse(published)) === JSON.stringify(siteDocsJsonSchema());
+  const matches = published !== null && JSON.stringify(JSON.parse(published)) === JSON.stringify(siteDocsJsonSchema());
   return matches ? [] : ["public/schemas/site-docs.v1.json is out of date: run bun scripts/docs-cli.ts schema"];
 }
 
@@ -90,10 +88,7 @@ async function runInit(slug: string, description?: string) {
   const manifestPath = path.join(siteDocs, "docs.json");
   if (await pathExists(manifestPath)) fail(`${manifestPath} already exists.`);
 
-  const facts = await readPackageFacts(
-    (file) => readOptionalFile(path.join(checkout, file)),
-    lib.repo,
-  );
+  const facts = await readPackageFacts((file) => readOptionalFile(path.join(checkout, file)), lib.repo);
   const tagline = description ?? facts.description;
   const manifest = siteDocsManifestSchema.safeParse({
     $schema: SITE_DOCS_SCHEMA_URL,

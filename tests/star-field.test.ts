@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { arrangeStars, distance, glidePath, minimumSpacing, minimumTravel, type Bounds, type Point } from "../src/lib/star-field";
+import {
+  arrangeStars,
+  distance,
+  glidePath,
+  minimumSpacing,
+  minimumTravel,
+  type Bounds,
+  type Point,
+} from "../src/lib/star-field";
 
 function seeded(seed: number) {
   let state = seed;

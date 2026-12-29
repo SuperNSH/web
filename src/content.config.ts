@@ -15,9 +15,7 @@ const libraryDocs = defineCollection({
     menuTitle: z.string(),
     summary: z.string(),
     lang: z.enum(["rust", "tsx", "both"]),
-    kind: z
-      .enum(["overview", "quick-start", "concept", "guide", "troubleshooting", "example", "api"])
-      .optional(),
+    kind: z.enum(["overview", "quick-start", "concept", "guide", "troubleshooting", "example", "api"]).optional(),
     badge: z.string().optional(),
     editUrl: z.string(),
     source: z.enum(["site-docs", "readme"]),

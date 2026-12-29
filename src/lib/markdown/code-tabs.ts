@@ -29,11 +29,7 @@ const PANEL_HIDDEN: Record<Lang, string> = {
 const SCRIPT_ONLY_LIST = "hidden [[data-preferred-lang]_&]:inline-flex";
 const NO_SCRIPT_ONLY = "[[data-preferred-lang]_&]:hidden";
 
-function element(
-  tagName: string,
-  properties: Record<string, unknown>,
-  children: HastNode[] = [],
-): HastNode {
+function element(tagName: string, properties: Record<string, unknown>, children: HastNode[] = []): HastNode {
   return { type: "element", tagName, properties, children };
 }
 
@@ -108,7 +104,10 @@ function panel(block: HastNode, lang: Lang, id: string): HastNode {
   const pre = find(block, (node) => node.tagName === "pre");
   const button = find(block, (node) => node.properties?.dataSlot === "copy-button");
   if (!pre || !button) throw new Error("code-tabs must run around the kit code-meta plugin");
-  const title = find(block, (node) => node.tagName === "span" && Boolean(textContent(node)) && !find(node, (child) => child.tagName === "code"));
+  const title = find(
+    block,
+    (node) => node.tagName === "span" && Boolean(textContent(node)) && !find(node, (child) => child.tagName === "code"),
+  );
   const bar = block.children?.[0];
   const heading = bar && title && find(bar, (node) => node === title) ? textContent(title) : "";
   pre.properties = {
@@ -131,13 +130,8 @@ function panel(block: HastNode, lang: Lang, id: string): HastNode {
     [
       heading
         ? element("div", { class: "px-4 pt-3 text-xs text-muted-foreground" }, [text(heading)])
-        : element("div", { class: `px-4 pt-3 text-xs text-muted-foreground ${NO_SCRIPT_ONLY}` }, [
-            text(LABELS[lang]),
-          ]),
-      element("div", { class: "flex items-start" }, [
-        pre,
-        element("div", { class: "shrink-0 p-2" }, [button]),
-      ]),
+        : element("div", { class: `px-4 pt-3 text-xs text-muted-foreground ${NO_SCRIPT_ONLY}` }, [text(LABELS[lang])]),
+      element("div", { class: "flex items-start" }, [pre, element("div", { class: "shrink-0 p-2" }, [button])]),
     ],
   );
 }

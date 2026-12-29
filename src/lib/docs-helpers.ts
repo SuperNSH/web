@@ -10,13 +10,8 @@ import {
 
 export type LibraryDocEntry = CollectionEntry<"libraryDocs">;
 
-export function docsForLibrary(
-  allDocs: readonly LibraryDocEntry[],
-  slug: string,
-): LibraryDocEntry[] {
-  return allDocs
-    .filter((entry) => entry.data.library === slug)
-    .sort((a, b) => a.data.order - b.data.order);
+export function docsForLibrary(allDocs: readonly LibraryDocEntry[], slug: string): LibraryDocEntry[] {
+  return allDocs.filter((entry) => entry.data.library === slug).sort((a, b) => a.data.order - b.data.order);
 }
 
 export function firstDocSlug(allDocs: readonly LibraryDocEntry[], slug: string): string | undefined {
@@ -84,9 +79,7 @@ export function buildLibrarySubNav(
   docs: readonly LibraryDocEntry[],
   version?: string,
 ): LibrarySubNavItem[] {
-  const items: LibrarySubNavItem[] = [
-    { value: "home", label: "Home", href: libraryHomeHref(lib.slug, version) },
-  ];
+  const items: LibrarySubNavItem[] = [{ value: "home", label: "Home", href: libraryHomeHref(lib.slug, version) }];
   const tabDefs: readonly { tab: LibraryDocEntry["data"]["tab"]; label: string; shortLabel?: string }[] = [
     { tab: "get-started", label: "Getting Started", shortLabel: "Start" },
     { tab: "guides", label: "Guides" },

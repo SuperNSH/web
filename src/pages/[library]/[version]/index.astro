@@ -144,7 +144,7 @@ const examplesTitle =
           <ProductWindow
             panel={false}
             title={examples[0].file}
-            class="w-full text-start [&>[data-slot=glass]]:shadow-none [&>[data-slot=glass]]:[--frost-fill:72%]"
+            class="w-full text-start [&_[data-slot=window-chrome]+div]:p-4 [&>[data-slot=glass]]:shadow-none [&>[data-slot=glass]]:[--frost-fill:72%]"
           >
             <CodeLines code={examples[0].code} lang={examples[0].lang} />
           </ProductWindow>
