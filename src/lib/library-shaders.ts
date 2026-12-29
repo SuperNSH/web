@@ -87,6 +87,9 @@ export type ShaderLibrary = keyof typeof bodies;
 
 export const shaderLibraries = Object.keys(bodies) as ShaderLibrary[];
 
-export function libraryShader(slug: ShaderLibrary): string {
+const isShaderLibrary = (slug: string): slug is ShaderLibrary => Object.hasOwn(bodies, slug);
+
+export function libraryShader(slug: string): string {
+  if (!isShaderLibrary(slug)) throw new Error(`No shader for: ${slug}`);
   return stage + bodies[slug];
 }

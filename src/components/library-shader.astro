@@ -1,0 +1,25 @@
+---
+import { libraryShader } from "#src/lib/library-shaders";
+import type { LibraryRegistryEntry } from "#src/lib/library-registry";
+
+interface Props {
+  lib: Pick<LibraryRegistryEntry, "slug" | "tone">;
+}
+
+const { lib } = Astro.props;
+---
+
+<canvas
+  aria-hidden="true"
+  data-library-shader={libraryShader(lib.slug)}
+  data-shader-tone={`--${lib.tone}`}
+  class="absolute inset-0 h-full w-full bg-background"></canvas>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+  import { mountShader } from "#src/lib/shader-canvas";
+
+  mountEach<HTMLCanvasElement>("[data-library-shader]", (canvas) =>
+    mountShader(canvas, canvas.dataset.libraryShader ?? "", canvas.dataset.shaderTone ?? "--primary"),
+  );
+</script>

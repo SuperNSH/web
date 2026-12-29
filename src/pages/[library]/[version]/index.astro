@@ -12,10 +12,10 @@ import CodeBlock from "#brand/components/code-block.astro";
 import CodeLines from "#brand/components/code-lines.astro";
 import IconTile from "#brand/components/icon-tile.astro";
 import ProductWindow from "#brand/components/product-window.astro";
-import ShaderMaterial from "#brand/components/shader-material.astro";
 import Tag from "#brand/components/tag.astro";
 import { Button } from "#brand/starwind/button/index.ts";
 import CodeStage from "#src/components/code-stage.astro";
+import LibraryShader from "#src/components/library-shader.astro";
 import LibraryInstalls from "#src/components/library-installs.astro";
 import LibraryPackages from "#src/components/library-packages.astro";
 import { docsForLibrary, type LibraryDocEntry } from "#src/lib/docs-helpers";
@@ -94,13 +94,7 @@ const examplesTitle =
     class="dark border-b border-border py-16 lg:py-24"
   >
     <Fragment slot="stage">
-      <ShaderMaterial
-        preset="optical-field"
-        rendering="image"
-        animated={false}
-        controls={false}
-        class="absolute inset-0"
-      />
+      <LibraryShader {lib} />
     </Fragment>
 
     <h1 slot="heading" class="hero-copy-shadow font-heading text-display font-semibold text-foreground">

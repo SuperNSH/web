@@ -65,7 +65,7 @@ function loadExamples(
         label: example.label,
         file: example.displayFile,
         lang: example.lang,
-        code: code.trimEnd(),
+        code: code.replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd(),
       };
     }),
   );
