@@ -14,7 +14,30 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOCS_SOURCE: remote
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/setup
+      - run: bun run typecheck
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: bun run fmt:check
+      - run: bun run lint
+      - run: bun run docs:validate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: bun run test
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -28,13 +51,6 @@ jobs:
           persist-credentials: false
       - id: setup
         uses: ./.github/actions/setup
-      - run: bun run typecheck
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-      - run: bun .github/scripts/gate.ts lint
-      - run: bun run docs:validate
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
       - run: bun run build
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -47,9 +63,9 @@ jobs:
           PUBLIC_FIREBASE_APP_ID: ${{ env.DEPLOYS == 'true' && vars.PUBLIC_FIREBASE_APP_ID || '' }}
           PUBLIC_FIREBASE_MEASUREMENT_ID: ${{ env.DEPLOYS == 'true' && vars.PUBLIC_FIREBASE_MEASUREMENT_ID || '' }}
           PUBLIC_TURNSTILE_SITEKEY: ${{ env.DEPLOYS == 'true' && vars.PUBLIC_TURNSTILE_SITEKEY || '' }}
-      - run: bun test tests scripts
-      - run: bun .github/scripts/gate.ts check
-      - run: bun run --if-present check:links
+      - run: bun run brand:check --errors-only
+      - run: bun run i18n:check
+      - run: bun run check:links
       - if: env.DEPLOYS == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -61,9 +77,9 @@ jobs:
           retention-days: 7
 
   deploy:
-    needs: verify
+    needs: [source, build]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     uses: ./.github/workflows/deploy.yml
     with:
-      state: ${{ needs.verify.outputs.state }}
+      state: ${{ needs.build.outputs.state }}
     secrets: inherit

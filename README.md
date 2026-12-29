@@ -1,6 +1,6 @@
 # supernsh
 
-The docs hub for the supernsh libraries, built with Astro. The brand kit lives in `src/components/brand`. The build is plain files in `dist/`, deployed as a Cloudflare Worker with static assets.
+The docs hub for the supernsh libraries, built with Astro. The look comes from the published `@hmziqrs/brand-*` packages, with a few local changes in `patches/` that `BRAND-UPSTREAM.md` explains. The build is plain files in `dist/`, deployed as a Cloudflare Worker with static assets.
 
 ## Quickstart
 
@@ -21,13 +21,13 @@ The registry in `src/lib/library-identity.ts` holds only each library's slug, re
 
 By default the build reads the checkouts next to this folder (`../<library>`). The build fails if a library has neither a manifest nor a README, if a manifest is invalid, or if a referenced file is missing.
 
-| Variable | Effect |
-|---|---|
-| `DOCS_SIBLING_ROOT` | Read checkouts from this folder instead of `..`. |
-| `DOCS_ALLOW_REMOTE=true` | Fetch a library from GitHub when it has no local checkout. `CI=true` does the same. |
-| `DOCS_SOURCE=remote` | Ignore local checkouts and fetch every library from GitHub. |
-| `DOCS_COMMITS` | A JSON file of `owner/repo@branch` to commit. Listed libraries are fetched at that commit. CI writes it. |
-| `GITHUB_TOKEN` | Raises the GitHub API rate limit. It is sent to `github.com` hosts only, never to `raw.githubusercontent.com`, so private repositories need a local checkout. |
+| Variable                 | Effect                                                                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DOCS_SIBLING_ROOT`      | Read checkouts from this folder instead of `..`.                                                                                                              |
+| `DOCS_ALLOW_REMOTE=true` | Fetch a library from GitHub when it has no local checkout. `CI=true` does the same.                                                                           |
+| `DOCS_SOURCE=remote`     | Ignore local checkouts and fetch every library from GitHub.                                                                                                   |
+| `DOCS_COMMITS`           | A JSON file of `owner/repo@branch` to commit. Listed libraries are fetched at that commit. CI writes it.                                                      |
+| `GITHUB_TOKEN`           | Raises the GitHub API rate limit. It is sent to `github.com` hosts only, never to `raw.githubusercontent.com`, so private repositories need a local checkout. |
 
 Remote builds resolve each branch to a commit once, then fetch files at that commit and cache them in `.cache/docs`. Network errors, 429 and 5xx responses are retried with backoff. A 404 means the file does not exist. Any other failure stops the build. Without a token GitHub allows 60 API requests an hour, and a remote build uses one per library.
 
@@ -54,18 +54,9 @@ bun run deploy:dry
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pull requests and on pushes to `master`. It installs from the lockfile, then runs typecheck, lint, `docs:validate`, a remote build, tests, the brand check and `check:links`. A push to `master` then deploys the `dist/` that passed those checks, passed on as the `site-dist` artifact. The deploy job does not build again.
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `master`, with two jobs side by side. `source` runs typecheck, format, lint, `docs:validate` and tests. `build` runs a remote build, the brand check, the i18n check and `check:links`. A push to `master` then deploys the `dist/` that passed those checks, passed on as the `site-dist` artifact. The deploy job does not build again.
 
 The README casing test skips docs pages built from a library README. Library descriptions from `Cargo.toml`, `nsh.json` or `package.json` are shown with `supernsh` in lowercase.
-
-Lint and the brand check have old findings. `.github/baseline.json` counts them per file and rule, and CI fails when a count goes up. After fixing some, lower the counts:
-
-```sh
-bun .github/scripts/gate.ts lint --write
-bun run build && bun .github/scripts/gate.ts check --write
-```
-
-`--write` also accepts new findings, so read the diff before committing it.
 
 ## Automatic deploys
 
@@ -96,6 +87,17 @@ gh api repos/<owner>/<repo>/dispatches -f event_type=library-docs-changed
 
 Copy `.env.example` to `.env` and fill in what the site uses. Blank values stay off, and analytics stays off outside production unless `PUBLIC_ANALYTICS=true`.
 
+## Social images
+
+Every page gets its own image at `/og/<path>.png`, drawn at build time by `src/lib/og.ts`. The pictures behind the cards are in `src/assets/og`: one per library, plus `site.jpg` for everything else. After changing a shader, build and preview the site, then draw them again:
+
+```sh
+(cd scripts/social && bun install)
+bun scripts/social/library-og.js http://localhost:4321
+```
+
 ## Published endpoints
+
+Every page has a Markdown and a plain text copy at its own path with `.md` and `.txt`, listed in `/llms.txt` and joined in `/llms-full.txt`. The blog has an RSS feed at `/feed.xml`.
 
 The site ships `/sitemap-index.xml`, which points to `/sitemap-0.xml` (`/sitemap.xml` redirects to the index), `/robots.txt` and a 404 page. Response headers live in `public/_headers`. Redirects are generated into `dist/_redirects` by `src/lib/redirects.ts`. `bun run build` also writes the Pagefind search index, so search does not work in `bun run dev`.

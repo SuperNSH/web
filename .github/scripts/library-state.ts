@@ -20,9 +20,10 @@ async function headCommit(repo: string, branch: string): Promise<string> {
 
 const commits = Object.fromEntries(
   await Promise.all(
-    libraryIdentities.map(
-      async (lib): Promise<[string, string]> => [`${lib.repo}@${lib.branch}`, await headCommit(lib.repo, lib.branch)],
-    ),
+    libraryIdentities.map(async (lib): Promise<[string, string]> => [
+      `${lib.repo}@${lib.branch}`,
+      await headCommit(lib.repo, lib.branch),
+    ]),
   ),
 );
 const libraries = librariesFingerprint(commits);
