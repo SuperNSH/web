@@ -1,0 +1,87 @@
+---
+import { ArrowRight } from "@lucide/astro";
+import { siGithub } from "@hmziqrs/brand-core/brand-icons";
+import { Button } from "#brand/starwind/button/index.ts";
+import HeroShell from "#brand/blocks/site/hero-shell.astro";
+import BrandIcon from "#brand/components/brand-icon.astro";
+import CodeLines from "#brand/components/code-lines.astro";
+import CopyRow from "#brand/components/copy-row.astro";
+import ProductWindow from "#brand/components/product-window.astro";
+import ShaderMaterial from "#brand/components/shader-material.astro";
+import TabStrip from "#brand/components/tab-strip.astro";
+import { heroSamples, landing } from "#src/lib/landing";
+
+const samples = heroSamples();
+---
+
+<HeroShell
+  align="start"
+  asideSize="wide"
+  scrim="reading"
+  class="dark flex min-h-svh items-center border-b border-border py-12 lg:py-16"
+>
+  <ShaderMaterial
+    slot="stage"
+    preset="brushed-alloy"
+    rendering="live"
+    animated={true}
+    controls={false}
+    class="absolute inset-0"
+  />
+  <h1 slot="heading" class="hero-copy-shadow font-heading text-display font-semibold text-balance text-foreground">
+    {landing.hero.title}
+  </h1>
+  <p slot="lede" class="hero-copy-shadow max-w-[34rem] text-lede text-foreground/85">{landing.hero.lede}</p>
+  <div slot="actions" class="flex flex-wrap gap-3">
+    <Button href="/libraries/" size="lg">{landing.hero.primary}<ArrowRight data-icon="inline-end" /></Button>
+    <Button href={landing.hero.githubHref} size="lg" variant="glass" target="_blank" rel="noopener noreferrer">
+      <BrandIcon icon={siGithub} data-icon="inline-start" />{landing.hero.github}
+    </Button>
+  </div>
+  <TabStrip
+    slot="aside"
+    variant="segmented"
+    driver="panel"
+    label={landing.hero.samples}
+    value={samples[0]?.value}
+    items={samples.map(({ value, label }) => ({ value, label }))}
+    class="hero-samples w-full min-w-0"
+  >
+    {
+      samples.map((sample) => (
+        <div slot={`panel-${sample.value}`} class="flex min-w-0 flex-col gap-3">
+          <ProductWindow title={sample.file} class="hero-window w-full min-w-0 text-start">
+            <CodeLines code={sample.code} lang={sample.lang} />
+          </ProductWindow>
+          <CopyRow value={sample.install} kind="command" size="control" width="wide" copy="icon" class="frost border-foreground/20 text-start" />
+        </div>
+      ))
+    }
+  </TabStrip>
+</HeroShell>
+
+<style is:global>
+  .hero-samples > [role="tablist"] {
+    align-self: flex-start;
+    border-color: color-mix(in oklab, var(--foreground) 20%, transparent);
+    background: color-mix(in oklab, var(--background) 80%, transparent);
+    backdrop-filter: blur(16px);
+  }
+
+  .hero-window [data-slot="glass"] {
+    --frost-fill: 88%;
+  }
+
+  .hero-window [data-slot="window-chrome"] + div {
+    height: 26rem;
+    padding: 1rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  @media (width < 40rem) {
+    .hero-window [data-slot="window-chrome"] + div {
+      height: 20rem;
+    }
+  }
+</style>

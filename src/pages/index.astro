@@ -1,5 +1,22 @@
 ---
-import HyperLanding from "#src/components/hyper-landing.astro";
+import { ArrowRight } from "@lucide/astro";
+import { Button } from "#brand/starwind/button/index.ts";
+import Section from "#brand/blocks/site/section.astro";
+import LandingHero from "#src/components/landing-hero.astro";
+import LandingLibraries from "#src/components/landing-libraries.astro";
+import LandingPlatforms from "#src/components/landing-platforms.astro";
+import Site from "#src/layouts/Site.astro";
+import { landing } from "#src/lib/landing";
 ---
 
-<HyperLanding />
+<Site head={{ title: landing.head.title, description: landing.head.description }}>
+  <LandingHero />
+  <LandingLibraries />
+  <LandingPlatforms />
+  <Section band="orange" title={landing.closing.title} layout="center" pad="section">
+    <div class="flex flex-wrap justify-center gap-3">
+      <Button href="/libraries/" size="lg">{landing.closing.primary}<ArrowRight data-icon="inline-end" /></Button>
+      <Button href="/starter/latest/" size="lg" variant="outline">{landing.closing.secondary}</Button>
+    </div>
+  </Section>
+</Site>

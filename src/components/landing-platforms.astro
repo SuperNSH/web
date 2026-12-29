@@ -5,10 +5,7 @@ import { siAndroid, siRust, siTypescript } from "simple-icons";
 import BrandIcon from "#brand/components/brand-icon.astro";
 import CopyRow from "#brand/components/copy-row.astro";
 import Section from "#brand/blocks/site/section.astro";
-import { landingLanguages, landingPlatforms, landingSections } from "#src/lib/landing-sections";
-import { loadLibraries } from "#src/lib/library-registry";
-
-await loadLibraries();
+import { landing, landingLanguages, landingPlatforms } from "#src/lib/landing";
 
 const platformIcons: Record<string, typeof siApple> = {
   macOS: siApple,
@@ -18,52 +15,84 @@ const platformIcons: Record<string, typeof siApple> = {
   Linux: siLinux,
 };
 const languageIcons = { rust: siRust, tsx: siTypescript };
-const total = landingSections.libraryTotal;
+const { total, title, caption } = landing.platforms;
 ---
 
-<Section id="targets" title={landingSections.platformsTitle} layout="center" class="py-16 md:py-24">
-  <div class="flex flex-col gap-3">
-    <ul class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-      {
-        landingPlatforms().map((platform) => {
-          const icon = platformIcons[platform.target];
-          return (
-            <li class="flex min-w-0 flex-col items-center gap-4 rounded-card border border-border px-4 py-6 text-center">
-              {icon ? (
-                <BrandIcon icon={icon} class="h-8 w-8 text-foreground" />
-              ) : (
-                <Globe class="size-8 text-foreground" aria-hidden="true" />
-              )}
-              <h3 class="font-heading text-lede font-semibold text-foreground">{platform.target}</h3>
-              <span aria-hidden="true" class="grid w-full max-w-32 grid-cols-7 gap-1">
-                {platform.support.map((supported) => (
-                  <span class:list={["aspect-square rounded-chip", supported ? "bg-primary" : "bg-foreground/15"]} />
-                ))}
-              </span>
-              <p class="text-sm text-muted-foreground">
-                <span class="font-heading text-section font-semibold text-foreground">{platform.count}</span> of {total}
-                <span class="sr-only">libraries</span>
-              </p>
-            </li>
-          );
-        })
-      }
-    </ul>
-    <ul class="grid gap-3 md:grid-cols-2">
+<Section id="targets" title={title} layout="center" class="py-16 md:py-24">
+  <div class="flex flex-col gap-4">
+    <div class="rounded-card border border-border" data-coverage data-caption={caption}>
+      <ul class="flex flex-col divide-y divide-border">
+        {
+          landingPlatforms().map((platform) => {
+            const icon = platformIcons[platform.target];
+            return (
+              <li class="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 p-4 md:grid-cols-[8rem_minmax(0,1fr)_6rem] md:px-6">
+                <h3 class="flex items-center gap-3 font-heading text-base font-semibold text-foreground">
+                  {icon ? <BrandIcon icon={icon} class="size-4" /> : <Globe class="size-4" aria-hidden="true" />}
+                  {platform.target}
+                </h3>
+                <p class="text-end text-sm text-muted-foreground tabular-nums md:order-last">
+                  <span class="font-heading text-xl font-semibold text-foreground">{platform.count}</span> of {total}
+                  <span class="sr-only">libraries</span>
+                </p>
+                <div aria-hidden="true" class="col-span-full flex gap-2 md:col-span-1 md:gap-4">
+                  {platform.coverage.map((group) => (
+                    <div class="flex min-w-0 gap-1" style={`flex:${group.length} ${group.length} 0`}>
+                      {group.map((cell) => (
+                        <span
+                          data-cell={`${cell.name} ${cell.supported ? "runs" : "does not run"} on ${platform.target}`}
+                          class:list={["h-6 min-w-0 flex-1 rounded-chip", cell.supported ? "bg-primary" : "bg-foreground/15"]}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </li>
+            );
+          })
+        }
+      </ul>
+      <p aria-hidden="true" data-coverage-caption class="border-t border-border p-4 text-center text-sm text-muted-foreground">
+        {caption}
+      </p>
+    </div>
+    <ul class="grid gap-4 md:grid-cols-2">
       {
         landingLanguages().map((language) => (
-          <li class="flex min-w-0 flex-col items-center gap-4 rounded-card border border-border p-6 text-center">
-            <div class="flex items-center gap-3">
-              <BrandIcon icon={languageIcons[language.id]} class="h-8 w-8 text-primary" />
-              <h3 class="font-heading text-section font-semibold text-foreground">{language.name}</h3>
+          <li class="flex min-w-0 flex-col gap-6 rounded-card border border-border p-6">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="flex items-center gap-3 font-heading text-section font-semibold text-foreground">
+                <BrandIcon icon={languageIcons[language.id]} class="h-8 w-8 text-primary" />
+                {language.name}
+              </h3>
+              <p class="text-sm text-muted-foreground tabular-nums">
+                <span class="font-heading text-xl font-semibold text-foreground">{language.count}</span> of {total}
+                <span class="sr-only">libraries</span>
+              </p>
             </div>
-            <p class="text-sm text-muted-foreground">
-              Works in {language.count} of {total} libraries
-            </p>
-            <CopyRow value={language.command} kind="command" size="control" width="wide" copy="icon" class="max-w-md text-start" />
+            <CopyRow value={language.command} kind="command" size="control" width="wide" copy="icon" />
           </li>
         ))
       }
     </ul>
   </div>
 </Section>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+
+  mountEach<HTMLElement>("[data-coverage]", (root) => {
+    const caption = root.querySelector<HTMLElement>("[data-coverage-caption]");
+    if (!caption) return;
+    const show = (event: PointerEvent) => {
+      const cell = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-cell]") : null;
+      caption.textContent = cell?.dataset.cell ?? root.dataset.caption ?? "";
+    };
+    root.addEventListener("pointerover", show);
+    root.addEventListener("pointerleave", show);
+    return () => {
+      root.removeEventListener("pointerover", show);
+      root.removeEventListener("pointerleave", show);
+    };
+  });
+</script>

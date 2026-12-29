@@ -3,8 +3,9 @@
 @import "./palettes.css";
 
 :root {
+  --nav-h: 3.5rem;
   --subnav-h: 0rem;
-  --header-h: calc(var(--nav-h, 3.5rem) + var(--subnav-h));
+  --header-h: calc(var(--nav-h) + var(--subnav-h));
 }
 
 :root:has([data-slot="library-sub-nav"]) {

@@ -1,30 +1,20 @@
 ---
-import { ArrowRight, ArrowUpRight, FingerprintPattern, Plus } from "@lucide/astro";
+import { ArrowRight, FingerprintPattern, Plus } from "@lucide/astro";
 import Bento from "#brand/components/bento.astro";
 import IconTile from "#brand/components/icon-tile.astro";
 import ShaderMaterial from "#brand/components/shader-material.astro";
 import Section from "#brand/blocks/site/section.astro";
-import { Button } from "#brand/starwind/button/index.ts";
-import { brandkit_kit_contact_opens_new_tab } from "$paraglide/messages/brandkit_kit_contact_opens_new_tab.js";
 import LibraryIcon from "#src/components/library-icon.astro";
 import WebgpuKnot from "#src/components/webgpu-knot.astro";
-import {
-  landingLibraryGroups,
-  landingSections,
-  landingShowcase,
-  type ShowcaseId,
-} from "#src/lib/landing-sections";
-import { loadLibraries, type LibraryCategoryId } from "#src/lib/library-registry";
-
-await loadLibraries();
+import { landing, landingLibraryGroups, landingShowcase, type ShowcaseId } from "#src/lib/landing";
+import type { LibraryCategoryId } from "#src/lib/library-registry";
 
 const spans: Record<ShowcaseId, string> = {
   widgets: "md:col-span-4 lg:col-span-3 lg:row-span-2",
   query: "md:col-span-2 lg:col-span-3",
   biometrics: "md:col-span-2 lg:col-span-3",
-  skia: "md:col-span-2",
   webgpu: "md:col-span-2",
-  "text-to-speech": "md:col-span-4 lg:col-span-2",
+  "text-to-speech": "md:col-span-2",
 };
 
 const counts = [12, 13, 14, 15];
@@ -33,14 +23,6 @@ const queryStates = [
   { label: "fresh", text: "text-success", dot: "bg-success" },
   { label: "stale", text: "text-warning", dot: "bg-warning" },
 ];
-const strands = Array.from({ length: 22 }, (_, i) => {
-  const t = i / 21;
-  return {
-    d: `M -20 ${104 + t * 34} C 50 ${8 + t * 96}, 104 ${196 - t * 88}, 168 ${92 + t * 4} S 262 ${4 + t * 128}, 320 ${48 + t * 56}`,
-    opacity: (0.16 + 0.6 * Math.abs(t - 0.5) * 2).toFixed(2),
-  };
-});
-const lead = strands.slice(14, 15).map((strand) => strand.d).join("");
 const appIcons = ["camera", "share", "microphone", "deep-links"];
 const groups = landingLibraryGroups();
 const stacked = "flex flex-col gap-2";
@@ -61,15 +43,13 @@ const waveform = Array.from({ length: 36 }, (_, i) => ({
 }));
 ---
 
-<Section id="libraries" title={landingSections.librariesTitle} layout="center" class="py-16 md:py-24">
+<Section id="libraries" title={landing.libraries.title} layout="center" class="py-16 md:py-24">
   <div class="flex flex-col gap-16" data-landing-libraries>
     <Bento>
       {
         landingShowcase().map((tile) => (
           <a
             href={tile.href}
-            target="_blank"
-            rel="noopener noreferrer"
             data-tile
             class:list={[
               "group/tile flex min-w-0 flex-col overflow-hidden rounded-card border border-border bg-background text-start transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -79,7 +59,7 @@ const waveform = Array.from({ length: 36 }, (_, i) => ({
             <div aria-hidden="true" class="relative flex min-h-56 flex-1 flex-col overflow-hidden border-b border-border">
               {tile.id === "widgets" && (
                 <div class="dark relative flex flex-1 items-center justify-center p-6 text-foreground">
-                  <ShaderMaterial preset="optical-field" rendering="image" controls={false} class="absolute inset-0" />
+                  <ShaderMaterial preset="brushed-alloy" rendering="image" controls={false} class="absolute inset-0" />
                   <div data-surface-art class="relative grid w-full max-w-sm grid-cols-4 gap-4">
                     <div class="col-span-4 flex items-center justify-between gap-4 rounded-card bg-background p-6 shadow-overlay">
                       <div class="flex flex-col gap-1">
@@ -175,29 +155,6 @@ const waveform = Array.from({ length: 36 }, (_, i) => ({
                   </div>
                 </div>
               )}
-              {tile.id === "skia" && (
-                <svg viewBox="0 0 300 180" preserveAspectRatio="xMidYMid slice" fill="none" class="absolute inset-0 h-full w-full">
-                  <defs>
-                    <linearGradient id="landing-skia-stroke" x1="0" y1="0" x2="300" y2="0" gradientUnits="userSpaceOnUse">
-                      <stop offset="0" style="stop-color:var(--primary);stop-opacity:0.2" />
-                      <stop offset="0.35" style="stop-color:var(--primary)" />
-                      <stop offset="0.65" style="stop-color:var(--foreground)" />
-                      <stop offset="1" style="stop-color:var(--primary)" />
-                    </linearGradient>
-                    <filter id="landing-skia-blur" x="-20%" y="-40%" width="140%" height="180%">
-                      <feGaussianBlur stdDeviation="6" />
-                    </filter>
-                  </defs>
-                  <g class="ribbon">
-                    <path d={lead} stroke="url(#landing-skia-stroke)" stroke-width="10" opacity="0.7" filter="url(#landing-skia-blur)" />
-                    {strands.map((strand) => (
-                      <path d={strand.d} stroke="url(#landing-skia-stroke)" stroke-width="1" opacity={strand.opacity} />
-                    ))}
-                    <path d={lead} stroke="url(#landing-skia-stroke)" stroke-width="2" />
-                    <path d={lead} pathLength="100" stroke-width="4" stroke-linecap="round" class="spark stroke-foreground" />
-                  </g>
-                </svg>
-              )}
               {tile.id === "webgpu" && <WebgpuKnot />}
               {tile.id === "text-to-speech" && (
                 <div class="flex flex-1 flex-col items-center justify-center gap-6 p-6">
@@ -221,46 +178,51 @@ const waveform = Array.from({ length: 36 }, (_, i) => ({
                 <span class="font-heading text-base font-semibold text-foreground">{tile.name}</span>
                 <span class="text-sm text-muted-foreground">{tile.role}</span>
               </span>
-              <span class="cn-rtl-flip ms-auto size-4 shrink-0" aria-hidden="true">
-                <ArrowUpRight class="lucide size-4 text-muted-foreground transition-[color,rotate] duration-200 ease-out group-hover/tile:rotate-45 group-hover/tile:text-primary group-focus-visible/tile:rotate-45 group-focus-visible/tile:text-primary motion-reduce:transition-none" />
-              </span>
-              <span class="sr-only">{brandkit_kit_contact_opens_new_tab()}</span>
+              <ArrowRight class="cn-rtl-flip ms-auto size-4 shrink-0 text-muted-foreground transition-colors group-hover/tile:text-primary group-focus-visible/tile:text-primary" aria-hidden="true" />
             </div>
           </a>
         ))
       }
+      <a
+        href="/libraries/"
+        class="flex min-h-56 flex-col justify-between gap-6 rounded-card bg-primary p-6 text-start text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:col-span-4 lg:col-span-2"
+      >
+        <span class="flex flex-col">
+          <span class="font-heading text-display font-semibold tabular-nums">{landing.libraries.count}</span>
+          <span class="font-heading text-section font-semibold">libraries</span>
+        </span>
+        <span class="flex items-center justify-between gap-3 text-base font-medium">
+          And {landing.libraries.tools} tools, all MIT licensed
+          <ArrowRight class="cn-rtl-flip size-4 shrink-0" aria-hidden="true" />
+        </span>
+      </a>
     </Bento>
 
-    <div class="flex flex-col items-center gap-8">
-      <div class="grid w-full grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-6">
-        {wallColumns.map((column) => (
-          <div class={column.class}>
-            {column.groups.map((group) => (
-              <div class="flex min-w-0 flex-col gap-3">
-                <h3 class="font-heading text-sm font-medium text-muted-foreground">{group.label}</h3>
-                <ul class={group.list}>
-                  {group.items.map((lib) => (
-                    <li class="min-w-0">
-                      <a
-                        href={lib.href}
-                        class="flex items-center gap-2 rounded-control text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <IconTile class="size-8 text-primary">
-                          <LibraryIcon slug={lib.slug} class="size-4" />
-                        </IconTile>
-                        <span class="min-w-0">{lib.name}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-      <Button href="/libraries/" size="lg" variant="outline" class="mt-4">
-        {landingSections.librariesMore}<ArrowRight data-icon="inline-end" />
-      </Button>
+    <div class="grid w-full grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-6">
+      {wallColumns.map((column) => (
+        <div class={column.class}>
+          {column.groups.map((group) => (
+            <div class="flex min-w-0 flex-col gap-3">
+              <h3 class="font-heading text-sm font-medium text-muted-foreground">{group.label}</h3>
+              <ul class={group.list}>
+                {group.items.map((lib) => (
+                  <li class="min-w-0">
+                    <a
+                      href={lib.href}
+                      class="flex items-center gap-2 rounded-control text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <IconTile class="size-8 text-primary">
+                        <LibraryIcon slug={lib.slug} class="size-4" />
+                      </IconTile>
+                      <span class="min-w-0">{lib.name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
   </div>
 </Section>
@@ -298,14 +260,6 @@ const waveform = Array.from({ length: 36 }, (_, i) => ({
   }
   .answer {
     animation: answer 4s steps(1, end) infinite;
-  }
-  .ribbon {
-    transform-origin: 150px 90px;
-    animation: breathe 7s ease-in-out infinite alternate;
-  }
-  .spark {
-    stroke-dasharray: 8 200;
-    animation: spark 5s linear infinite;
   }
   .bar {
     animation: speak 0.55s ease-in-out infinite alternate;
@@ -365,22 +319,6 @@ const waveform = Array.from({ length: 36 }, (_, i) => ({
   @keyframes answer {
     50% {
       transform: translateY(-1rem);
-    }
-  }
-  @keyframes breathe {
-    from {
-      transform: scaleY(0.86);
-    }
-    to {
-      transform: scaleY(1.1);
-    }
-  }
-  @keyframes spark {
-    from {
-      stroke-dashoffset: 8;
-    }
-    to {
-      stroke-dashoffset: -100;
     }
   }
   @keyframes speak {
