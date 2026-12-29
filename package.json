@@ -10,6 +10,7 @@
 	},
 	"scripts": {
 		"dev": "astro dev",
+		"social": "bun scripts/social/render.js",
 		"build": "astro build && pagefind --site dist --exclude-selectors '[data-slot=copy-button]' --exclude-selectors '[data-copy-word]' --exclude-selectors '[role=tablist]'",
 		"preview": "astro preview",
 		"astro": "astro",
