@@ -14,6 +14,7 @@ import {
   publishedVersions,
   type LibraryRegistryEntry,
 } from "#src/lib/library-registry";
+import { pageMarkdown } from "#src/lib/page-markdown";
 
 export async function getStaticPaths() {
   const allDocs = await getCollection("libraryDocs");
@@ -69,7 +70,7 @@ const toc = headings
     toc={toc}
     prev={prev}
     next={next}
-    rawMarkdown={entry.body ?? ""}
+    rawMarkdown={pageMarkdown({ title: entry.data.title, summary: entry.data.summary, body: entry.body ?? "" })}
   >
     <Content />
   </SuperNshDocsShell>

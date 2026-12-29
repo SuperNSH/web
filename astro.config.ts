@@ -4,6 +4,7 @@ import { defineConfig } from "astro/config";
 import type { AstroIntegration } from "astro";
 import brand from "./brand-copy.ts";
 import { rehypeBuildCodeTabs, rehypeMarkCodeTabs } from "./src/lib/markdown/code-tabs.ts";
+import { containerDirective, langProseRemarkPlugins } from "./src/lib/markdown/lang-prose.ts";
 import { preferredLangHeadScript } from "./src/lib/preferred-lang-head.ts";
 
 const languageTabs: AstroIntegration = {
@@ -15,6 +16,16 @@ const languageTabs: AstroIntegration = {
       const plugins = processor.options.rehypePlugins;
       const at = plugins.indexOf(codeMeta);
       if (at === -1) throw new Error("language tabs need the kit code-meta plugin");
+      processor.options.remarkPlugins.push(...langProseRemarkPlugins);
+      processor.options.remarkRehype = {
+        ...processor.options.remarkRehype,
+        handlers: {
+          ...processor.options.remarkRehype.handlers,
+          containerDirective: containerDirective as NonNullable<
+            typeof processor.options.remarkRehype.handlers
+          >[string],
+        },
+      };
       plugins.splice(at, 1, rehypeMarkCodeTabs, codeMeta, rehypeBuildCodeTabs);
       injectScript("head-inline", preferredLangHeadScript);
       injectScript("page", 'import "/src/lib/preferred-lang.ts";');

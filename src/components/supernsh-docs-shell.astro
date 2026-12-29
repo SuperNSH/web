@@ -15,6 +15,7 @@ import type { DocsMenuGroup, DocsVersion } from "@hmziqrs/brand-core/docs-refere
 import type { TocItem } from "@hmziqrs/brand-core/vocabulary";
 import type { LibraryDocEntry } from "#src/lib/docs-helpers";
 import { libraryDocHref, libraryRepoUrl, type LibraryRegistryEntry } from "#src/lib/library-registry";
+import { hasLanguageToggle } from "#src/lib/markdown/lang-prose";
 
 interface Props {
   lib: LibraryRegistryEntry;
@@ -107,7 +108,7 @@ const { lib, entry, menu, versions, toc, prev, next, rawMarkdown } = Astro.props
       }
 
       {
-        entry.rendered?.html.includes("data-lang-tabs") && (
+        hasLanguageToggle(entry.rendered?.html ?? "") && (
           <div data-pagefind-ignore class="mt-6 hidden justify-end [[data-preferred-lang]_&]:flex">
             <TabStrip
               variant="segmented"

@@ -33,7 +33,7 @@ export function buildDocsMenu(docs: readonly LibraryDocEntry[]): DocsMenuGroup[]
   return [...groups.entries()].map(([group, entries]) => ({
     group,
     pages: entries.map((entry) => ({
-      title: entry.data.title,
+      title: entry.data.menuTitle,
       slug: entry.data.slug,
       badge: entry.data.badge,
     })),

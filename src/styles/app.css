@@ -21,3 +21,45 @@ main :is(h1, h2, h3, h4),
 [data-slot="post-contents"] a {
   overflow-wrap: anywhere;
 }
+
+@layer components {
+  [data-preferred-lang="rust"] [data-lang-prose][data-lang="tsx"],
+  [data-preferred-lang="tsx"] [data-lang-prose][data-lang="rust"] {
+    display: none;
+  }
+
+  [data-slot="prose"] [data-lang-prose] > * {
+    margin-block: 0;
+  }
+
+  [data-slot="prose"] [data-lang-prose] > :not([data-lang-prose-label]) + * {
+    margin-top: var(--prose-gap);
+  }
+
+  :root:not([data-preferred-lang]) [data-slot="prose"] [data-lang-prose] > [data-lang-prose-label] + * {
+    margin-top: 0.25rem;
+  }
+
+  [data-slot="prose"] [data-lang-prose] > h2 {
+    margin-top: var(--prose-h2-gap);
+  }
+
+  [data-slot="prose"] [data-lang-prose] > h3 {
+    margin-top: var(--prose-h3-gap);
+  }
+
+  [data-slot="prose"] [data-lang-prose] > h4 {
+    margin-top: var(--prose-h4-gap);
+  }
+
+  [data-slot="prose"]
+    [data-lang-prose]
+    > :is([data-slot="code-block"], [data-slot="alert"], [data-slot="data-table"], figure, pre) {
+    margin-block: var(--prose-block-gap);
+  }
+
+  [data-slot="prose"] [data-lang-prose]:first-child > :first-child,
+  [data-preferred-lang] [data-slot="prose"] [data-lang-prose]:first-child > [data-lang-prose-label] + * {
+    margin-top: 0;
+  }
+}

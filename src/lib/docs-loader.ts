@@ -2,6 +2,7 @@ import path from "node:path";
 import type { Loader, LoaderContext } from "astro/loaders";
 import { libraryIdentities } from "#src/lib/library-identity";
 import { loadLibraries, readRepoFile, type Library } from "#src/lib/load-libraries";
+import { stripSampleMarkers } from "#src/lib/page-markdown";
 import { rewriteRepoRelativeLinks } from "#src/lib/readme-links";
 import { siblingRoot } from "#src/lib/repo-files";
 import type { SiteDocsManifest } from "#src/lib/site-docs-schema";
@@ -41,8 +42,10 @@ async function storeMarkdownEntry(
     tab: "get-started" | "guides" | "examples" | "api";
     order: number;
     title: string;
+    menuTitle: string;
     summary: string;
     lang: "rust" | "tsx" | "both";
+    kind?: string;
     badge?: string;
     editUrl: string;
     source: "site-docs" | "readme";
@@ -60,8 +63,10 @@ async function storeMarkdownEntry(
       tab: opts.tab,
       order: opts.order,
       title: opts.title,
+      menuTitle: opts.menuTitle,
       summary: opts.summary,
       lang: opts.lang,
+      kind: opts.kind,
       badge: opts.badge,
       editUrl: opts.editUrl,
       source: opts.source,
@@ -101,12 +106,14 @@ async function loadFromManifest(
         tab: group.tab,
         order,
         title: fm.title ?? item.title,
+        menuTitle: item.title,
         summary: fm.summary || manifest.tagline,
         lang,
+        kind: fm.kind || undefined,
         badge,
         editUrl: `https://github.com/${lib.repo}/edit/${lib.branch}/site-docs/${item.file}`,
         source: "site-docs",
-        body: stripLeadingH1(body),
+        body: stripSampleMarkers(stripLeadingH1(body)),
       });
       order += 1;
     }
@@ -127,6 +134,7 @@ async function loadFromReadme(ctx: LoaderContext, entries: DataEntry[], lib: Lib
     tab: "get-started",
     order: 0,
     title: "Overview",
+    menuTitle: "Overview",
     summary: lib.tagline,
     lang: "both",
     editUrl: `https://github.com/${lib.repo}/blob/${lib.branch}/README.md`,
