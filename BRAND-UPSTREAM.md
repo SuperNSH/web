@@ -117,3 +117,13 @@ Send upstream: the same in both frameworks.
 
 - Under 360px the header needs tighter action spacing. The app does this through `rowClass` with a child selector in `src/layouts/Site.astro`, which depends on the markup of `nav-bar-actions.astro`.
 - A hero with `data-under-nav` only pulls up by `--nav-h`. The app extends this in `src/styles/app.css` for its second bar.
+
+## palette.css in brand-core (kept in `src/styles/palettes.css`, not in the patch)
+
+Changed:
+
+- Light `--background` is `oklch(0.9999 0 0)` instead of `oklch(1 0 0)`. Both display as `#ffffff`.
+
+Why: Chrome without a GPU draws the light contour footer red and yellow, because the `color-mix` in `footer-veil.css` goes just above white and wraps. `hmziq-brand review` uses that renderer, and so can crawlers and link previews.
+
+Send upstream: the same value in `palette.css`, then drop the override here.

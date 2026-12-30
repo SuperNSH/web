@@ -1,3 +1,8 @@
+/* why: Chrome without a GPU paints color-mix fades of exactly oklch(1 0 0) as red. */
+:root:not(.dark) {
+  --background: oklch(0.9999 0 0);
+}
+
 :root,
 .light {
   --brand: oklch(0.51 0.23 283);
