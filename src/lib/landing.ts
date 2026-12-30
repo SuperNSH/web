@@ -21,9 +21,8 @@ export interface HeroSample {
   code: string;
 }
 
-const targetNames = new Intl.ListFormat("en").format(
-  libraryTargets().map((target) => (target === "Web" ? "web" : target)),
-);
+const andList = new Intl.ListFormat("en");
+const targetNames = andList.format(libraryTargets().map(targetLabel));
 
 export const landing = {
   head: {
@@ -65,14 +64,10 @@ export const landing = {
   },
   explorer: {
     title: `${catalogCount()}.`,
+    coverage: platformCoverage(),
     listLabel: "All libraries and tools",
     docs: "Read the docs",
     browse: "Browse all",
-  },
-  platforms: {
-    title: `${libraryTargets().length} target platforms.`,
-    total: codeLibraries().length,
-    caption: "Point at an icon to see where that library runs.",
   },
   closing: {
     title: "Start from nsh-starter and add the libraries your app needs.",
@@ -80,6 +75,28 @@ export const landing = {
     secondary: "Open nsh-starter",
   },
 };
+
+function targetLabel(target: string): string {
+  return target === "Web" ? "web" : target;
+}
+
+function platformCoverage(): string {
+  const total = codeLibraries().length;
+  const counts = libraryTargets().map((target) => ({
+    name: targetLabel(target),
+    count: codeLibraries().filter((lib) => lib.targets.includes(target)).length,
+  }));
+  const everywhere = counts.filter((entry) => entry.count === total).map((entry) => entry.name);
+  const partial = counts
+    .filter((entry) => entry.count < total)
+    .map((entry, index) => `${entry.count} ${index === 0 ? "run " : ""}on ${entry.name}`);
+  return [
+    everywhere.length > 0 && `All ${total} run on ${andList.format(everywhere)}.`,
+    partial.length > 0 && `${andList.format(partial)}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 const heroSampleSources: readonly (readonly [string, string, "rust" | "tsx"])[] = [
   ["query", "Query", "tsx"],
@@ -200,32 +217,4 @@ export function landingLibraryGroups() {
       href: libraryHomeHref(lib.slug),
     })),
   }));
-}
-
-export function landingPlatforms() {
-  return libraryTargets().map((target) => {
-    const cells = codeLibraries().map((lib) => ({
-      slug: lib.slug,
-      name: lib.shortName,
-      supported: lib.targets.includes(target),
-    }));
-    return { target, cells, count: cells.filter((cell) => cell.supported).length };
-  });
-}
-
-export function landingLanguages() {
-  return [
-    {
-      id: "rust",
-      name: "Rust",
-      count: codeLibraries().filter((lib) => lib.packages.crates.length > 0).length,
-      command: installCommand("query", "rust"),
-    },
-    {
-      id: "tsx",
-      name: "TSX",
-      count: codeLibraries().filter((lib) => lib.packages.imports.length > 0).length,
-      command: installCommand("query", "tsx"),
-    },
-  ] as const;
 }
