@@ -5,6 +5,8 @@ import Site from "#src/layouts/Site.astro";
 import PageIntro from "#brand/blocks/site/page-intro.astro";
 import Section from "#brand/blocks/site/section.astro";
 import OutlineCard from "#brand/blocks/site/outline-card.astro";
+import IconTile from "#brand/components/icon-tile.astro";
+import LibraryIcon from "#src/components/library-icon.astro";
 import TabStrip from "#brand/components/tab-strip.astro";
 import Tag from "#brand/components/tag.astro";
 import { Button } from "#brand/starwind/button/index.ts";
@@ -82,9 +84,12 @@ const tabItems = [
                       <div class="flex items-center justify-between gap-2">
                         <a
                           href={libraryHomeHref(lib.slug)}
-                          class="font-heading text-base font-semibold text-foreground transition-colors hover:text-primary"
+                          class="flex min-w-0 items-center gap-3 font-heading text-base font-semibold text-foreground transition-colors hover:text-primary"
                         >
-                          {lib.name}
+                          <IconTile class="text-primary">
+                            <LibraryIcon slug={lib.slug} class="size-5" />
+                          </IconTile>
+                          <span class="min-w-0 wrap-anywhere">{lib.name}</span>
                         </a>
                         <Tag tone={lib.tone} variant="outline">v{lib.version}</Tag>
                       </div>

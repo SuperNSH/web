@@ -76,6 +76,7 @@ const sitemapEnabled = !isNotFound && site.sitemap !== false && head.sitemap !==
     <NavBar
       currentPath={localizedPathname}
       {...nav}
+      maker={library ? false : undefined}
       icon={markUrl}
       hideWordmarkOnPhone={Boolean(library)}
       class={library && "before:hidden"}
@@ -84,7 +85,7 @@ const sitemapEnabled = !isNotFound && site.sitemap !== false && head.sitemap !==
       {
         library && (
           <Fragment slot="start">
-            <div class="flex min-w-0 items-center gap-1">
+            <div class="flex min-w-0 translate-y-px items-center gap-1">
               <span class="text-muted-foreground" aria-hidden="true">/</span>
               <LibrarySwitcher current={library.lib} mode={library.activeTab === "home" ? "home" : "docs"} />
             </div>

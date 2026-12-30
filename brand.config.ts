@@ -9,6 +9,10 @@ export default defineConfig({
       html: "dist",
       stylesheet: "src/styles/app.css",
       profile: "hmziq",
+      exempt: {
+        colors: ["**/landing-widget-phones.astro"],
+        scale: ["**/landing-widget-phones.astro"],
+      },
     },
     {
       name: "repo",

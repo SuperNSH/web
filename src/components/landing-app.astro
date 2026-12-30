@@ -1,0 +1,81 @@
+---
+import { Image } from "astro:assets";
+import { ExternalLink, Play } from "@lucide/astro";
+import { Button } from "#brand/starwind/button/index.ts";
+import ProductWindow from "#brand/components/product-window.astro";
+import Section from "#brand/blocks/site/section.astro";
+import LibraryIcon from "#src/components/library-icon.astro";
+import poster from "#src/assets/starter-shaders.png";
+import { landing, landingAppScreens } from "#src/lib/landing";
+
+const { app } = landing;
+---
+
+<Section id="app" title={app.title} layout="center" class="py-12 md:py-16">
+  <div class="mx-auto -mt-6 flex w-full max-w-6xl flex-col items-center gap-4">
+    <p class="max-w-2xl text-center text-base text-balance text-muted-foreground">{app.lede}</p>
+    <ProductWindow title="nsh-starter" class="app-window w-full min-w-0 text-start">
+      <div class="relative h-[70svh] w-full overflow-hidden md:h-[min(46rem,calc(100svh-16rem))]" data-app-demo>
+        <Image
+          src={poster}
+          alt={app.posterAlt}
+          widths={[640, 1024, 1600, 2048]}
+          sizes="(min-width: 1088px) 1024px, 100vw"
+          class="absolute inset-0 h-full w-full object-cover object-left-top"
+        />
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/70 p-4 text-center" data-app-cover>
+          <Button type="button" class="min-w-44" data-app-load><Play data-icon="inline-start" />{app.load}</Button>
+          <p class="rounded-control bg-background px-3 py-1 text-sm text-foreground">{app.weight}</p>
+        </div>
+        <template data-app-frame>
+          <iframe
+            src={app.url}
+            title={app.frameTitle}
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+            referrerpolicy="strict-origin-when-cross-origin"
+            class="absolute inset-0 h-full w-full border-0 scheme-dark"></iframe>
+        </template>
+      </div>
+    </ProductWindow>
+    <ul class="flex flex-wrap justify-center gap-3">
+      {
+        landingAppScreens().map((item) => (
+          <li>
+            <Button href={item.href} variant="outline">
+              <LibraryIcon slug={item.slug} class="size-4" />
+              {item.label}
+            </Button>
+          </li>
+        ))
+      }
+      <li>
+        <Button href={app.url} variant="ghost" target="_blank" rel="noopener noreferrer">
+          {app.open}<ExternalLink data-icon="inline-end" />
+        </Button>
+      </li>
+    </ul>
+  </div>
+</Section>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+
+  mountEach<HTMLElement>("[data-app-demo]", (root) => {
+    const button = root.querySelector<HTMLButtonElement>("[data-app-load]");
+    const template = root.querySelector<HTMLTemplateElement>("[data-app-frame]");
+    const cover = root.querySelector<HTMLElement>("[data-app-cover]");
+    if (!button || !template || !cover) return;
+
+    const load = () => {
+      const frame = template.content.firstElementChild?.cloneNode(true);
+      if (!(frame instanceof HTMLIFrameElement)) return;
+      root.append(frame);
+      cover.hidden = true;
+      cover.classList.remove("flex");
+      frame.focus();
+    };
+
+    button.addEventListener("click", load);
+    return () => button.removeEventListener("click", load);
+  });
+</script>

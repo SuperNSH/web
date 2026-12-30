@@ -1,50 +1,50 @@
 ---
 import { Globe } from "@lucide/astro";
-import { siApple, siLinux, siWindows } from "@hmziqrs/brand-core/brand-icons";
-import { siAndroid, siRust, siTypescript } from "simple-icons";
+import { siRust, siTypescript } from "simple-icons";
 import BrandIcon from "#brand/components/brand-icon.astro";
 import CopyRow from "#brand/components/copy-row.astro";
+import LibraryIcon from "#src/components/library-icon.astro";
 import Section from "#brand/blocks/site/section.astro";
 import { landing, landingLanguages, landingPlatforms } from "#src/lib/landing";
+import { platformIcons } from "#src/lib/platform-icons";
 
-const platformIcons: Record<string, typeof siApple> = {
-  macOS: siApple,
-  iOS: siApple,
-  Android: siAndroid,
-  Windows: siWindows,
-  Linux: siLinux,
-};
 const languageIcons = { rust: siRust, tsx: siTypescript };
 const { total, title, caption } = landing.platforms;
 ---
 
 <Section id="targets" title={title} layout="center" class="py-16 md:py-24">
   <div class="flex flex-col gap-4">
-    <div class="rounded-card border border-border" data-coverage data-caption={caption}>
+    <div class="relative rounded-card border border-border" data-coverage data-caption={caption}>
       <ul class="flex flex-col divide-y divide-border">
         {
           landingPlatforms().map((platform) => {
             const icon = platformIcons[platform.target];
             return (
-              <li class="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 p-4 md:grid-cols-[8rem_minmax(0,1fr)_6rem] md:px-6">
+              <li class="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 px-4 py-2 md:grid-cols-[8rem_minmax(0,1fr)_6rem]">
                 <h3 class="flex items-center gap-3 font-heading text-base font-semibold text-foreground">
                   {icon ? <BrandIcon icon={icon} class="size-4" /> : <Globe class="size-4" aria-hidden="true" />}
                   {platform.target}
                 </h3>
                 <p class="text-end text-sm text-muted-foreground tabular-nums md:order-last">
                   <span class="font-heading text-xl font-semibold text-foreground">{platform.count}</span> of {total}
-                  <span class="sr-only">libraries</span>
+                  <span class="sr-only">
+                    libraries: {platform.cells.filter((cell) => cell.supported).map((cell) => cell.name).join(", ")}
+                  </span>
                 </p>
-                <div aria-hidden="true" class="col-span-full flex gap-2 md:col-span-1 md:gap-4">
-                  {platform.coverage.map((group) => (
-                    <div class="flex min-w-0 gap-1" style={`flex:${group.length} ${group.length} 0`}>
-                      {group.map((cell) => (
-                        <span
-                          data-cell={`${cell.name} ${cell.supported ? "runs" : "does not run"} on ${platform.target}`}
-                          class:list={["h-6 min-w-0 flex-1 rounded-chip", cell.supported ? "bg-primary" : "bg-foreground/15"]}
-                        />
-                      ))}
-                    </div>
+                <div aria-hidden="true" class="coverage-cells col-span-full grid gap-1 md:col-span-1">
+                  {platform.cells.map((cell) => (
+                    <span
+                      data-cell={cell.slug}
+                      data-supported={cell.supported}
+                      data-name={cell.name}
+                      data-label={`${cell.name} ${cell.supported ? "runs" : "does not run"} on ${platform.target}`}
+                      class:list={[
+                        "coverage-cell flex aspect-square items-center justify-center rounded-chip",
+                        cell.supported ? "bg-primary/16 text-brand-ink" : "text-foreground/24",
+                      ]}
+                    >
+                      <LibraryIcon slug={cell.slug} class="size-4" />
+                    </span>
                   ))}
                 </div>
               </li>
@@ -52,17 +52,23 @@ const { total, title, caption } = landing.platforms;
           })
         }
       </ul>
-      <p aria-hidden="true" data-coverage-caption class="border-t border-border p-4 text-center text-sm text-muted-foreground">
+      <p aria-hidden="true" data-coverage-caption class="border-t border-border px-4 py-2 text-center text-sm text-muted-foreground">
         {caption}
       </p>
+      <span
+        aria-hidden="true"
+        data-coverage-tip
+        hidden
+        class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-control bg-foreground px-3 py-2 text-xs font-medium whitespace-nowrap text-background shadow-overlay"
+      ></span>
     </div>
     <ul class="grid gap-4 md:grid-cols-2">
       {
         landingLanguages().map((language) => (
-          <li class="flex min-w-0 flex-col gap-6 rounded-card border border-border p-6">
+          <li class="flex min-w-0 flex-col gap-3 rounded-card border border-border p-4">
             <div class="flex items-center justify-between gap-3">
-              <h3 class="flex items-center gap-3 font-heading text-section font-semibold text-foreground">
-                <BrandIcon icon={languageIcons[language.id]} class="h-8 w-8 text-primary" />
+              <h3 class="flex items-center gap-3 font-heading text-base font-semibold text-foreground">
+                <BrandIcon icon={languageIcons[language.id]} class="size-5 text-primary" />
                 {language.name}
               </h3>
               <p class="text-sm text-muted-foreground tabular-nums">
@@ -78,21 +84,73 @@ const { total, title, caption } = landing.platforms;
   </div>
 </Section>
 
+<style>
+  .coverage-cells {
+    grid-template-columns: repeat(auto-fill, minmax(1.25rem, 1fr));
+  }
+  .coverage-cell {
+    transition:
+      opacity 150ms,
+      scale 150ms;
+  }
+  [data-coverage][data-picking] .coverage-cell {
+    opacity: 0.32;
+  }
+  [data-coverage][data-picking] .coverage-cell[data-picked] {
+    opacity: 1;
+    scale: 1.16;
+    outline: 2px solid var(--primary);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .coverage-cell {
+      transition: none;
+    }
+  }
+</style>
+
 <script>
   import { mountEach } from "@hmziqrs/brand-core/page";
 
+  const TIP_EDGE_PX = 112;
+
   mountEach<HTMLElement>("[data-coverage]", (root) => {
     const caption = root.querySelector<HTMLElement>("[data-coverage-caption]");
-    if (!caption) return;
-    const show = (event: PointerEvent) => {
-      const cell = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-cell]") : null;
-      caption.textContent = cell?.dataset.cell ?? root.dataset.caption ?? "";
+    const tip = root.querySelector<HTMLElement>("[data-coverage-tip]");
+    if (!caption || !tip) return;
+    const cells = [...root.querySelectorAll<HTMLElement>("[data-cell]")];
+
+    const clear = () => {
+      tip.hidden = true;
+      caption.textContent = root.dataset.caption ?? "";
+      root.removeAttribute("data-picking");
+      for (const cell of cells) cell.removeAttribute("data-picked");
     };
+
+    const show = (event: PointerEvent) => {
+      const hit = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-cell]") : null;
+      if (!hit) return;
+      const same = cells.filter((cell) => cell.dataset.cell === hit.dataset.cell);
+      const name = hit.dataset.name ?? "";
+      for (const cell of cells) cell.toggleAttribute("data-picked", same.includes(cell));
+      root.setAttribute("data-picking", "");
+      const runs = same.filter((cell) => cell.dataset.supported === "true").length;
+      const unsupported = `${name} has no platform support yet`;
+      const label = runs === 0 ? unsupported : (hit.dataset.label ?? "");
+      caption.textContent = runs === 0 ? `${unsupported}.` : `${label}. It runs on ${runs} of ${same.length} platforms.`;
+      tip.textContent = label;
+      tip.hidden = false;
+      const box = root.getBoundingClientRect();
+      const at = hit.getBoundingClientRect();
+      const middle = at.left - box.left + at.width / 2;
+      tip.style.left = `${Math.min(Math.max(middle, TIP_EDGE_PX), box.width - TIP_EDGE_PX)}px`;
+      tip.style.top = `${at.top - box.top - 8}px`;
+    };
+
     root.addEventListener("pointerover", show);
-    root.addEventListener("pointerleave", show);
+    root.addEventListener("pointerleave", clear);
     return () => {
       root.removeEventListener("pointerover", show);
-      root.removeEventListener("pointerleave", show);
+      root.removeEventListener("pointerleave", clear);
     };
   });
 </script>

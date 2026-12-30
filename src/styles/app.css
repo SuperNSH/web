@@ -18,6 +18,10 @@
   margin-top: calc(-1 * var(--header-h));
 }
 
+[data-slot="nav-bar"] [data-nav-aura] > span:not([data-slot]) {
+  translate: 0 0.125rem;
+}
+
 main :is(h1, h2, h3, h4),
 [data-slot="post-contents"] a {
   overflow-wrap: anywhere;
@@ -63,4 +67,8 @@ main :is(h1, h2, h3, h4),
   [data-preferred-lang] [data-slot="prose"] [data-lang-prose]:first-child > [data-lang-prose-label] + * {
     margin-top: 0;
   }
+}
+
+.app-window [data-slot="window-chrome"] + div {
+  padding: 0;
 }

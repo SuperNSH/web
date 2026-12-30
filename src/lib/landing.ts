@@ -10,7 +10,7 @@ import {
   libraryTargets,
 } from "#src/lib/library-registry";
 
-export type ShowcaseId = "widgets" | "query" | "biometrics" | "webgpu" | "text-to-speech";
+export type ShowcaseId = "widgets" | "query" | "biometrics" | "skia" | "webgpu" | "text-to-speech";
 
 export interface HeroSample {
   value: string;
@@ -36,17 +36,43 @@ export const landing = {
     primary: "Explore libraries",
     github: "GitHub",
     githubHref: "https://github.com/SuperNSH",
+  },
+  app: {
+    title: "Try an app built with them.",
+    lede: "This is the web build of nsh-starter, running in your browser. Open its pages, like a post on the Data page, or type into the sign-up form on the Forms page. No account needed.",
+    load: "Load the app",
+    weight: "About 6 MB. Nothing downloads until you tap.",
+    posterAlt: "Screenshot of the Shaders page of nsh-starter on macOS",
+    frameTitle: "nsh-starter, running in your browser",
+    open: "Open in a new tab",
+    url: "https://supernsh.github.io/starter/",
+  },
+  code: {
+    title: "Your first module.",
     samples: "Code samples by library",
   },
   libraries: {
     title: "Batteries included.",
-    count: codeLibraries().length,
-    tools: librariesByCategory("tools").length,
+  },
+  hardware: {
+    title: "Reach the hardware.",
+  },
+  accounts: {
+    title: "Accounts and payments.",
+  },
+  essentials: {
+    title: "The parts every app needs.",
+  },
+  explorer: {
+    title: `${catalogCount()}.`,
+    listLabel: "All libraries and tools",
+    docs: "Read the docs",
+    browse: "Browse all",
   },
   platforms: {
     title: `${libraryTargets().length} target platforms.`,
     total: codeLibraries().length,
-    caption: "Each square is one library.",
+    caption: "Point at an icon to see where that library runs.",
   },
   closing: {
     title: "Start from nsh-starter and add the libraries your app needs.",
@@ -76,13 +102,84 @@ function sampleFields({ file, lang, code }: { file: string; lang: CodeLanguage; 
   return { file, lang, code };
 }
 
+const sectionRoles = {
+  hardware: {
+    camera: "Photos, preview and recording",
+    ocr: "On-device text recognition, with positions",
+    bluetooth: "Bluetooth LE, central and peripheral",
+    "qr-code": "Generate and decode QR codes",
+    microphone: "WAV or PCM, with live levels",
+    "media-viewer": "Photos, video and PDFs in the system viewer",
+  },
+  accounts: {
+    auth: "OAuth 2.0 and OIDC, with nine providers",
+    "secure-storage": "Secrets in each platform's own store",
+    purchases: "StoreKit 2, Play Billing and the Microsoft Store",
+    firebase: "Pure clients, plus native SDKs when needed",
+    amplify: "AWS Amplify Gen 2, without the AWS SDK",
+  },
+  essentials: {
+    permissions: "Check, ask and open settings",
+    share: "The platform share sheet",
+    "deep-links": "Links checked, then routed",
+    connectivity: "Real reachability checks",
+    logging: "Log files with redaction",
+    http: "Parallel 401s, one refresh",
+    form: "Typed forms, TanStack style",
+    "pdf-export": "Text PDFs, saved or printed",
+    background: "Tasks while the app runs",
+    "device-info": "Model, OS and app version",
+    "in-app-review": "The store's review prompt",
+    "wake-lock": "Keep the screen awake",
+  },
+};
+
+export function landingRoles<Id extends keyof typeof sectionRoles>(id: Id): (typeof sectionRoles)[Id] {
+  return sectionRoles[id];
+}
+
+export function landingExplorer() {
+  const groups = libraryCategories.map((category) => ({
+    id: category.id,
+    label: category.label,
+    tone: category.tone,
+    items: librariesByCategory(category.id).map((lib) => ({
+      slug: lib.slug,
+      name: lib.name,
+      shortName: lib.shortName,
+      tagline: lib.tagline,
+      tone: lib.tone,
+      targets: lib.targets,
+      install: installCommand(lib.slug),
+      href: libraryHomeHref(lib.slug),
+    })),
+  }));
+  const columns = [
+    groups.filter((group) => group.id !== "platform"),
+    groups.filter((group) => group.id === "platform"),
+  ];
+  const libraries = columns.flat().flatMap((group) => group.items);
+  return { columns, libraries };
+}
+
 const showcaseRoles: readonly (readonly [ShowcaseId, string])[] = [
   ["widgets", "Home-screen widgets, drawn natively"],
-  ["query", "Cached data that refetches in place"],
-  ["biometrics", "Face ID, Windows Hello, polkit"],
+  ["query", "Screens open instantly, with no spinner every time"],
+  ["biometrics", "Lock parts of your app with a fingerprint or face"],
+  ["skia", "2D drawing driven by signals"],
   ["webgpu", "Shaders and 3D through the WebGPU API"],
   ["text-to-speech", "Each platform's own speech engine"],
 ];
+
+const appScreens: readonly (readonly [string, string])[] = [
+  ["query", "Data: nsh-query"],
+  ["form", "Forms: nsh-form"],
+  ["auth", "Sign in: nsh-oauth2"],
+];
+
+export function landingAppScreens() {
+  return appScreens.map(([slug, label]) => ({ slug, label, href: libraryHomeHref(slug) }));
+}
 
 export function landingShowcase() {
   return showcaseRoles.map(([id, role]) => ({
@@ -106,14 +203,13 @@ export function landingLibraryGroups() {
 }
 
 export function landingPlatforms() {
-  const groups = libraryCategories
-    .filter((category) => category.id !== "tools")
-    .map((category) => librariesByCategory(category.id));
   return libraryTargets().map((target) => {
-    const coverage = groups.map((group) =>
-      group.map((lib) => ({ name: lib.name, supported: lib.targets.includes(target) })),
-    );
-    return { target, coverage, count: coverage.flat().filter((cell) => cell.supported).length };
+    const cells = codeLibraries().map((lib) => ({
+      slug: lib.slug,
+      name: lib.shortName,
+      supported: lib.targets.includes(target),
+    }));
+    return { target, cells, count: cells.filter((cell) => cell.supported).length };
   });
 }
 

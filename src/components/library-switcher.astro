@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import { Check, ChevronDown } from "@lucide/astro";
 import Dropdown from "#brand/starwind/dropdown/index.ts";
+import LibraryIcon from "#src/components/library-icon.astro";
 import { Button } from "#brand/starwind/button/index.ts";
 import {
   libraryCategories,
@@ -24,6 +25,7 @@ const allDocs = await getCollection("libraryDocs");
 <Dropdown.Root class="min-w-0">
   <Dropdown.Trigger asChild>
     <Button variant="ghost" size="sm" aria-label={`${current.slug}, switch library`} class="max-w-full min-w-0 gap-1 px-1 text-sm font-medium">
+      <LibraryIcon slug={current.slug} class="size-4 shrink-0 text-brand-ink" />
       <span class="truncate">{current.slug}</span>
       <ChevronDown class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
     </Button>
@@ -43,9 +45,10 @@ const allDocs = await getCollection("libraryDocs");
                   href={mode === "docs" ? libraryDocHref(lib.slug, firstDocSlug(allDocs, lib.slug)) : libraryHomeHref(lib.slug)}
                   closeOnClick
                   aria-current={lib.slug === current.slug ? "page" : undefined}
-                  class="justify-between text-sm"
+                  class="gap-2 text-sm"
                 >
-                  <span class="truncate">{lib.slug}</span>
+                  <LibraryIcon slug={lib.slug} class="size-4 shrink-0" />
+                  <span class="min-w-0 flex-1 truncate">{lib.slug}</span>
                   {lib.slug === current.slug && <Check class="size-4 text-primary" aria-hidden="true" />}
                 </Dropdown.LinkItem>
               ))}

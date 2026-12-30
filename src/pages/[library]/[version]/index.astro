@@ -1,6 +1,6 @@
 ---
 import { getCollection } from "astro:content";
-import { ArrowRight, BookOpen, Code, Compass, ExternalLink, FileCode } from "@lucide/astro";
+import { ArrowRight, BookOpen, Code, Compass, ExternalLink, FileCode, Globe } from "@lucide/astro";
 import { siGithub } from "simple-icons";
 import Site from "#src/layouts/Site.astro";
 import HeroShell from "#brand/blocks/site/hero-shell.astro";
@@ -9,13 +9,11 @@ import OutlineCard from "#brand/blocks/site/outline-card.astro";
 import CommitmentCards from "#brand/blocks/sections/commitment-cards.astro";
 import BrandIcon from "#brand/components/brand-icon.astro";
 import CodeBlock from "#brand/components/code-block.astro";
-import CodeLines from "#brand/components/code-lines.astro";
 import IconTile from "#brand/components/icon-tile.astro";
-import ProductWindow from "#brand/components/product-window.astro";
-import Tag from "#brand/components/tag.astro";
 import { Button } from "#brand/starwind/button/index.ts";
 import CodeStage from "#src/components/code-stage.astro";
 import LibraryShader from "#src/components/library-shader.astro";
+import LibraryIcon from "#src/components/library-icon.astro";
 import LibraryInstalls from "#src/components/library-installs.astro";
 import LibraryPackages from "#src/components/library-packages.astro";
 import { docsForLibrary, type LibraryDocEntry } from "#src/lib/docs-helpers";
@@ -26,6 +24,7 @@ import {
   loadLibraries,
   publishedVersions,
 } from "#src/lib/library-registry";
+import { platformIcons } from "#src/lib/platform-icons";
 import { assertNoSlugCollisions } from "#src/lib/reserved-routes";
 
 export function getStaticPaths() {
@@ -88,27 +87,28 @@ const examplesTitle =
   <HeroShell
     data-pagefind-body
     data-pagefind-filter={`library:${lib.slug}`}
-    align="start"
-    asideSize="wide"
-    scrim="reading"
-    class="dark border-b border-border py-16 lg:py-24"
+    align="center"
+    scrim={false}
+    class="dark flex min-h-svh items-center overflow-hidden py-16 lg:py-24"
   >
     <Fragment slot="stage">
       <LibraryShader {lib} />
+      <div aria-hidden="true" class="hero-scrim-center pointer-events-none absolute inset-0"></div>
     </Fragment>
 
-    <h1 slot="heading" class="hero-copy-shadow font-heading text-display font-semibold text-foreground">
-      {name}
+    <h1 slot="heading" class="hero-copy-shadow flex items-center justify-center gap-4 font-heading text-display font-semibold text-foreground">
+      <LibraryIcon slug={lib.slug} class="size-12 shrink-0 text-brand-ink" />
+      <span class="min-w-0 wrap-anywhere">{name}</span>
       <span hidden data-pagefind-ignore data-pagefind-meta="title">{name}</span>
     </h1>
 
     {tagline && (
-      <p slot="lede" class="hero-copy-shadow max-w-[36rem] text-lede text-foreground/85">
+      <p slot="lede" class="hero-copy-shadow mx-auto max-w-[36rem] text-lede text-foreground/85">
         {tagline}
       </p>
     )}
 
-    <div slot="actions" data-pagefind-ignore class="flex flex-wrap items-center gap-3">
+    <div slot="actions" data-pagefind-ignore class="flex flex-wrap items-center justify-center gap-3">
       <Button href={overviewHref} size="lg">
         Get started<ArrowRight data-icon="inline-end" />
       </Button>
@@ -122,35 +122,25 @@ const examplesTitle =
       )}
     </div>
 
-    <div slot="note" data-pagefind-ignore class="flex w-full flex-col gap-4">
+    <div slot="note" data-pagefind-ignore class="flex w-full flex-col items-center gap-4">
       <LibraryInstalls install={lib.install} />
-      <div class="flex flex-wrap items-center gap-2">
-        <Tag tone={lib.tone} variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">v{version}</Tag>
-        {surface && (
-          <Tag variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">{surface}</Tag>
-        )}
-        {targets.map((target) => (
-          <Tag variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">{target}</Tag>
-        ))}
-        {lib.manifest && targets.length === 0 && (
-          <Tag variant="outline" class="frost border-foreground/20 [--frost-fill:76%]">No platform support yet</Tag>
-        )}
-      </div>
-    </div>
-
-    <Fragment slot={examples.length > 0 ? "aside" : "below"}>
-      {examples.length > 0 && (
-        <div data-pagefind-ignore class="w-full">
-          <ProductWindow
-            panel={false}
-            title={examples[0].file}
-            class="w-full text-start [&_[data-slot=window-chrome]+div]:p-4 [&>[data-slot=glass]]:shadow-none [&>[data-slot=glass]]:[--frost-fill:72%]"
-          >
-            <CodeLines code={examples[0].code} lang={examples[0].lang} />
-          </ProductWindow>
-        </div>
+      {targets.length > 0 && (
+        <ul aria-label="Platforms" class="hero-copy-shadow flex flex-wrap justify-center gap-x-6 gap-y-3 pt-2 text-sm font-medium text-foreground">
+          {targets.map((target) => {
+            const icon = platformIcons[target];
+            return (
+              <li class="flex items-center gap-2">
+                {icon ? <BrandIcon icon={icon} class="size-4" /> : <Globe class="size-4" aria-hidden="true" />}
+                {target}
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </Fragment>
+      <p class="hero-copy-shadow text-sm text-foreground/70">
+        {[`v${version}`, surface, lib.manifest && targets.length === 0 && "No platform support yet"].filter(Boolean).join(" · ")}
+      </p>
+    </div>
   </HeroShell>
 
   {

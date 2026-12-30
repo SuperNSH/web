@@ -1,0 +1,159 @@
+---
+import { LoaderCircle, RotateCw } from "@lucide/astro";
+
+const sides = [
+  { id: "without", title: "Without nsh-query" },
+  { id: "with", title: "With nsh-query" },
+];
+const mails = ["Sara: Lunch today?", "Bank: Your statement", "Ali: Photos from Friday"];
+---
+
+<div class="flex flex-1 flex-col justify-center gap-3 p-4" data-query-demo>
+  <div class="grid grid-cols-2 gap-3">
+    {
+      sides.map((side) => (
+        <div class:list={["flex min-w-0 flex-col overflow-hidden rounded-card border bg-popover", side.id === "with" ? "border-primary" : "border-border"]} data-side={side.id}>
+          <span class:list={["px-3 py-2 text-center text-xs font-semibold", side.id === "with" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"]}>
+            {side.title}
+          </span>
+          <div class="screen relative h-40 overflow-hidden">
+            <div class="flex items-center justify-between px-3 py-2 text-sm font-semibold">
+              Inbox
+              <span class="checking flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <LoaderCircle class="size-3 animate-spin" />checking
+              </span>
+            </div>
+            <ul class="list flex flex-col text-xs" data-mails>
+              {mails.map((mail) => (
+                <li class="truncate border-t border-border px-3 py-2">{mail}</li>
+              ))}
+            </ul>
+            <span class="loading absolute inset-0 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+              <LoaderCircle class="size-8 animate-spin text-primary" />
+              Loading…
+            </span>
+          </div>
+          <span class="flex items-baseline justify-center gap-2 border-t border-border py-2 text-xs text-muted-foreground">
+            You waited
+            <span class:list={["font-heading text-section font-semibold tabular-nums", side.id === "with" ? "text-success" : "text-warning"]} data-waited>0s</span>
+          </span>
+        </div>
+      ))
+    }
+  </div>
+  <button
+    type="button"
+    class="flex h-12 items-center justify-center gap-2 rounded-control border border-border text-sm font-semibold text-foreground hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    data-reopen
+  >
+    <RotateCw class="size-4" />Close the inbox and open it again
+  </button>
+</div>
+
+<style>
+  .loading,
+  .checking {
+    display: none;
+  }
+  [data-state="loading"] .loading {
+    display: flex;
+  }
+  [data-state="loading"] .list {
+    visibility: hidden;
+  }
+  [data-state="checking"] .checking {
+    display: flex;
+  }
+  .screen {
+    transition: opacity 0.2s;
+  }
+  [data-state="closed"] .screen {
+    opacity: 0;
+  }
+  .list :global(li[data-new]) {
+    animation: arrive 0.5s ease-out;
+    font-weight: var(--font-weight-semibold);
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateX(-1rem);
+    }
+  }
+</style>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+
+  mountEach<HTMLElement>("[data-query-demo]", (root) => {
+    const slow = root.querySelector<HTMLElement>('[data-side="without"]');
+    const quick = root.querySelector<HTMLElement>('[data-side="with"]');
+    const reopen = root.querySelector<HTMLButtonElement>("[data-reopen]");
+    if (!slow || !quick || !reopen) return () => {};
+    const incoming = ["Mom: Call me", "Team: Meeting moved", "Shop: Order shipped", "Omar: Game tonight?"];
+    const timers = new Set<number>();
+    const abort = new AbortController();
+    let opened = 0;
+    let visible = false;
+    let held = false;
+
+    const later = (run: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        run();
+      }, ms);
+      timers.add(id);
+    };
+    const receive = (side: HTMLElement, mail: string) => {
+      const list = side.querySelector("[data-mails]");
+      const first = list?.querySelector("li");
+      if (!list || !first) return;
+      const item = first.cloneNode() as HTMLElement;
+      item.textContent = mail;
+      item.toggleAttribute("data-new", true);
+      list.querySelector("[data-new]")?.removeAttribute("data-new");
+      list.prepend(item);
+      list.lastElementChild?.remove();
+    };
+    const open = () => {
+      for (const id of timers) window.clearTimeout(id);
+      timers.clear();
+      const round = ++opened;
+      const mail = incoming[(round - 1) % incoming.length] ?? "";
+      slow.dataset.state = quick.dataset.state = "closed";
+      later(() => {
+        slow.dataset.state = "loading";
+        quick.dataset.state = "checking";
+      }, 300);
+      later(() => {
+        receive(slow, mail);
+        receive(quick, mail);
+        slow.dataset.state = quick.dataset.state = "ready";
+        const waited = slow.querySelector("[data-waited]");
+        if (waited) waited.textContent = `${round * 2}s`;
+      }, 2300);
+    };
+
+    reopen.addEventListener(
+      "click",
+      () => {
+        held = true;
+        open();
+      },
+      { signal: abort.signal },
+    );
+    const observer = new IntersectionObserver(([entry]) => (visible = !!entry?.isIntersecting));
+    observer.observe(root);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const auto = window.setInterval(() => {
+      if (visible && !held && !still && opened < 9) open();
+    }, 4500);
+
+    return () => {
+      abort.abort();
+      observer.disconnect();
+      window.clearInterval(auto);
+      for (const id of timers) window.clearTimeout(id);
+    };
+  });
+</script>

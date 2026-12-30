@@ -48,7 +48,6 @@ void main() {
   vec2 p = uv - focus();
   float front = 0.02 + 0.13 * sin(time * 0.4) + (pointer.x - focus().x) * 0.3 * stir;
   float order = smoothstep(front - 0.3, front + 0.05, p.x);
-  float envelope = smoothstep(0.56, 0.34, abs(p.x));
   vec3 light = tone * 0.12 * exp(-length(p) * 2.6);
 
   for (float i = 0.0; i < 34.0; i++) {
@@ -61,8 +60,8 @@ void main() {
     float speed = 0.28 + 0.24 * hash(vec2(i, 2.0));
     float pulse = exp(-fract(time * speed - p.x * 1.1 + hash(vec2(i, 5.0))) * 9.0);
     vec3 strand = mix(tone * 0.6, mix(tone, white, 0.25), order);
-    light += stroke(d, 0.0009 + 0.0006 * order) * strand * (0.45 + 0.5 * order) * envelope;
-    light += exp(-d * mix(260.0, 340.0, order)) * pulse * mix(tone, white, 0.35 + 0.5 * order) * (0.7 + order) * envelope;
+    light += stroke(d, 0.0009 + 0.0006 * order) * strand * (0.45 + 0.5 * order);
+    light += exp(-d * mix(260.0, 340.0, order)) * pulse * mix(tone, white, 0.35 + 0.5 * order) * (0.7 + order);
   }
 
   float gate = abs(p.x - front - 0.012 * sin(p.y * 17.0 + time * 2.0));
@@ -81,8 +80,8 @@ void main() {
   vec3 white = srgb(bright);
   vec2 p = uv - focus();
   float x = p.x;
-  float spread = 0.055 + pow(abs(x), 1.6) * 1.35;
-  float envelope = smoothstep(0.56, 0.3, abs(x));
+  float spread = 0.055 + 0.58 * (1.0 - exp(-pow(abs(x), 1.6) * 2.4));
+  const float gap = 1.5;
   vec3 light = tone * 0.14 * exp(-length(p * vec2(0.8, 1.6)) * 2.6);
 
   for (float i = 0.0; i < 40.0; i++) {
@@ -91,15 +90,15 @@ void main() {
     float y = spread * sin(angle) * reach * 0.85;
     float depth = 0.5 + 0.5 * cos(angle);
     float d = abs(p.y - y);
-    light += stroke(d, 0.0007 + 0.0009 * depth) * mix(tone, white, depth * 0.25) * (0.28 + 0.6 * depth) * envelope;
-    light += exp(-d * 120.0) * tone * 0.035 * envelope;
+    light += stroke(d, 0.0007 + 0.0009 * depth) * mix(tone, white, depth * 0.25) * (0.28 + 0.6 * depth);
+    light += exp(-d * 120.0) * tone * 0.035;
 
     float way = mod(i, 2.0) * 2.0 - 1.0;
-    float head = (fract(time * (0.2 + 0.22 * hash(vec2(i, 2.0))) + hash(vec2(i, 3.0))) * 1.5 - 0.75) * way;
-    float lag = (head - x) * way;
-    float tail = step(0.0, lag) * exp(-lag * 13.0);
+    float sent = time * (0.2 + 0.22 * hash(vec2(i, 2.0))) + hash(vec2(i, 3.0));
+    float lag = fract(sent - x * way / gap) * gap;
+    float tail = exp(-lag * 13.0) * smoothstep(0.0, 0.014, lag);
     vec3 paint = way > 0.0 ? mix(tone, white, tail * tail) : mix(tone, white, tail * 0.35);
-    light += tail * (exp(-d * 420.0) * 1.7 + exp(-d * 70.0) * 0.22) * paint * (0.5 + 0.7 * depth) * envelope;
+    light += tail * (exp(-d * 420.0) * 1.7 + exp(-d * 70.0) * 0.22) * paint * (0.5 + 0.7 * depth);
   }
 
   float waist = length(p * vec2(2.6, 1.0));
@@ -115,6 +114,53 @@ void main() {
 `;
 
 export const presence = `
+const float TILT = 0.66;
+const float LEAN = 0.16;
+const float EYE = 1.5;
+
+vec3 project(vec3 at) {
+  at.yz = rotate(-TILT) * at.yz;
+  at.xy = rotate(-LEAN) * at.xy;
+  float lens = EYE / (EYE - at.z);
+  return vec3(at.xy * lens, lens);
+}
+
+vec2 unproject(vec2 p) {
+  p = rotate(LEAN) * p;
+  float along = EYE * p.y / (EYE * sin(TILT) + cos(TILT) * p.y);
+  return vec2(p.x * (EYE - cos(TILT) * along) / EYE, along);
+}
+
+vec3 orbits(vec2 p, float front, vec3 tone, vec3 white) {
+  const float pitch = 0.15;
+  vec2 plane = unproject(p);
+  float lane = floor(length(plane) / pitch);
+  vec3 light = vec3(0.0);
+  for (float j = -1.0; j <= 1.0; j++) {
+    float ring = lane + j;
+    if (ring < 3.0) continue;
+    float count = ring * 34.0;
+    float spin = time * 0.24 / ring + ring * 2.4;
+    float slot = floor((atan(plane.y, plane.x) - spin) / TAU * count);
+    for (float k = -1.0; k <= 1.0; k++) {
+      float id = mod(slot + k, count);
+      vec2 cell = vec2(id, ring + 20.0);
+      float seed = hash(cell);
+      float around = (id + 0.3 + 0.4 * seed) / count * TAU + spin;
+      float radius = (ring + 0.34 + 0.32 * hash(cell + 7.0)) * pitch;
+      float behind = fract((front - around) / TAU + ring * 0.13);
+      float gone = smoothstep(0.02, 0.2, behind) * (1.0 - smoothstep(0.28, 0.46, behind));
+      vec3 at = project(vec3(cos(around) * radius, 0.0, sin(around) * radius));
+      float d = length(p - at.xy);
+      float dot_ = (0.0016 + 0.0032 * hash(cell + 3.0)) * min(at.z, 1.5) * (1.0 - gone * 0.6);
+      float spark = exp(-behind * 14.0) + exp(-abs(behind - 0.46) * 14.0);
+      vec3 paint = mix(tone, white, clamp(spark + pow(seed, 6.0), 0.0, 1.0));
+      light += (disc(d - dot_) * (0.55 + spark) + exp(-d * 150.0) * 0.16) * paint * (1.0 - gone * 0.8);
+    }
+  }
+  return light;
+}
+
 void main() {
   vec2 uv = screen();
   vec3 tone = srgb(tint);
@@ -134,10 +180,9 @@ void main() {
     vec3 at = vec3(cos(around) * ring, sin(tube) * thick, sin(around) * ring);
     vec3 drift = vec3(cos(around) * (0.3 + seed), (hash(vec2(i, 3.0)) - 0.3) * 1.3, sin(around) * (0.3 + seed));
     at += drift * gone * gone * 0.26;
-    at.yz = rotate(-0.66) * at.yz;
-    at.xy = rotate(-0.16) * at.xy;
-    float lens = 1.5 / (1.5 - at.z);
-    float d = length(p - at.xy * lens);
+    vec3 seen = project(at);
+    float lens = seen.z;
+    float d = length(p - seen.xy);
     if (d > 0.04) continue;
     float depth = clamp((lens - 0.72) * 1.7, 0.18, 1.0);
     float size_ = (0.0022 + 0.0036 * hash(vec2(i, 4.0))) * lens * lens * (1.0 - gone * 0.45);
@@ -146,6 +191,7 @@ void main() {
     float fade = 1.0 - gone * 0.75;
     light += (disc(d - size_) * (0.9 + spark) + exp(-d * 150.0) * 0.2) * paint * depth * fade;
   }
+  light += orbits(p, front, tone, white) * mix(0.35, 1.0, smoothstep(0.3, 0.6, abs(p.x)));
 
   emit(light * calm(uv));
 }
@@ -206,12 +252,18 @@ void main() {
     light += stroke(d - wave * 0.035, 0.0012) * tone * 0.5 * exp(-wave * 0.55);
   }
 
-  for (float i = 0.0; i < 10.0; i++) {
-    float a = i / 10.0 * TAU + time * 0.09;
-    vec2 at = p - vec2(cos(a), sin(a)) * 0.44;
-    float kind = mod(i + floor(beat * 0.5 + i * 0.37), 6.0);
+  float around = atan(p.y, p.x);
+  for (float ring = 0.0; ring < 5.0; ring++) {
+    float radius = 0.44 + ring * 0.26;
+    float count = 10.0 + ring * 6.0;
+    float spin = time * 0.04 / radius * (1.0 - 2.0 * mod(ring, 2.0));
+    float i = mod(floor((around - spin) / TAU * count + 0.5), count);
+    float a = i / count * TAU + spin;
+    vec2 at = p - vec2(cos(a), sin(a)) * radius;
+    float kind = mod(i + ring * 2.0 + floor(beat * 0.5 + i * 0.37), 6.0);
     float small = glyph(at / 0.15, kind) * 0.15;
-    float on = exp(-pow(fract(time * 0.14 - i / 10.0) * 6.0, 2.0));
+    float on = exp(-pow(fract(time * 0.14 - i / count + ring * 0.21) * 6.0, 2.0));
+    light += stroke(length(p) - radius, 0.0007) * smoothstep(0.045, 0.06, length(at)) * tone * 0.22;
     light += stroke(small, 0.0022) * mix(tone, white, on) * (0.7 + on);
     light += disc(small) * tone * on * 0.5;
   }

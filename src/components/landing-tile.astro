@@ -1,0 +1,111 @@
+---
+import { ArrowRight } from "@lucide/astro";
+import IconTile from "#brand/components/icon-tile.astro";
+import LibraryIcon from "#src/components/library-icon.astro";
+import { libraryBySlug, libraryHomeHref } from "#src/lib/library-registry";
+
+interface Props {
+  slug: string;
+  role: string;
+  class?: string;
+  stageClass?: string;
+}
+
+const { slug, role, class: className, stageClass } = Astro.props;
+const lib = libraryBySlug(slug);
+if (!lib) throw new Error(`Unknown library: ${slug}`);
+---
+
+<article
+  data-demo-tile
+  class:list={[
+    "group/tile flex min-w-0 flex-col overflow-hidden rounded-card border border-border bg-background text-start transition-colors hover:border-primary",
+    className,
+  ]}
+>
+  <div data-demo class:list={["relative flex min-h-56 flex-1 flex-col overflow-hidden border-b border-border", stageClass]}>
+    <slot />
+  </div>
+  <a href={libraryHomeHref(slug)} class="flex items-center gap-3 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+    <IconTile class="text-primary">
+      <LibraryIcon slug={slug} class="size-4" />
+    </IconTile>
+    <span class="flex min-w-0 flex-col">
+      <span class="font-heading text-base font-semibold wrap-anywhere text-foreground">{lib.name}</span>
+      <span class="text-sm text-muted-foreground">{role}</span>
+    </span>
+    <ArrowRight class="cn-rtl-flip ms-auto size-4 shrink-0 text-muted-foreground transition-colors group-hover/tile:text-primary" aria-hidden="true" />
+  </a>
+</article>
+
+<style is:global>
+  .demo-arrive {
+    animation: demo-arrive 7s ease-out infinite backwards;
+  }
+  .demo-blink {
+    animation: demo-blink 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes demo-arrive {
+    0% {
+      opacity: 0;
+    }
+    6%,
+    86% {
+      opacity: 1;
+    }
+    94%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes demo-blink {
+    to {
+      opacity: 0.2;
+    }
+  }
+  [data-demo-tile][data-paused] *,
+  [data-demo-tile][data-paused] *::after {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-demo-tile] *,
+    [data-demo-tile] *::after {
+      animation: none !important;
+    }
+  }
+</style>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+
+  mountEach<HTMLElement>("[data-demo-tile]", (tile) => {
+    const observer = new IntersectionObserver(([entry]) => {
+      tile.toggleAttribute("data-paused", !entry?.isIntersecting);
+    });
+    observer.observe(tile);
+
+    const root = tile.querySelector<HTMLElement>("[data-demo]");
+    const choose = (event: Event) => {
+      if (!root || !(event.target instanceof Element)) return;
+      const button = event.target.closest<HTMLElement>("[data-go]");
+      if (!button || !root.contains(button)) return;
+      const view = button.dataset.go ?? "";
+      root.dataset.state = view;
+      for (const panel of root.querySelectorAll<HTMLElement>("[data-view]")) {
+        panel.hidden = !(panel.dataset.view ?? "").split(" ").includes(view);
+      }
+      for (const option of root.querySelectorAll<HTMLElement>("[data-go][aria-pressed]")) {
+        option.setAttribute("aria-pressed", String(option.dataset.go === view));
+      }
+      if (button.closest("[hidden]")) {
+        root.querySelector<HTMLElement>("[data-view]:not([hidden]) [data-go]")?.focus();
+      }
+    };
+    root?.addEventListener("click", choose);
+
+    return () => {
+      observer.disconnect();
+      root?.removeEventListener("click", choose);
+    };
+  });
+</script>

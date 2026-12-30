@@ -1,0 +1,122 @@
+---
+import { FingerprintPattern, Lock, LockOpen } from "@lucide/astro";
+
+const notes = ["Wi-Fi password: sunflower-42", "Gift idea for Mom: a camera", "Door code: 7391"];
+---
+
+<div class="flex flex-1 flex-col justify-center p-4" data-lock-demo data-state="locked">
+  <div class="flex flex-col overflow-hidden rounded-card border border-border bg-popover">
+    <div class="flex items-center justify-between gap-3 border-b border-border px-4 py-3 text-sm font-semibold">
+      My private notes
+      <span class="locked flex items-center gap-2 text-xs text-warning"><Lock class="size-4" />Locked</span>
+      <span class="open flex items-center gap-2 text-xs text-success"><LockOpen class="size-4" />Unlocked</span>
+    </div>
+    <div class="relative">
+      <ul class="notes flex flex-col text-sm" aria-live="polite">
+        {notes.map((note) => <li class="border-b border-border px-4 py-3">{note}</li>)}
+      </ul>
+      <div class="locked absolute inset-0 flex items-center justify-center">
+        <span class="ring flex size-24 items-center justify-center rounded-pill border-2 border-primary bg-popover">
+          <FingerprintPattern class="size-12 text-primary" />
+        </span>
+      </div>
+    </div>
+    <button
+      type="button"
+      class="h-12 text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      data-toggle
+    >
+      <span class="locked">Unlock with your fingerprint or face</span>
+      <span class="open">Lock again</span>
+    </button>
+  </div>
+</div>
+
+<style>
+  .open,
+  [data-state="open"] .locked {
+    display: none;
+  }
+  [data-state="open"] .open {
+    display: flex;
+    justify-content: center;
+  }
+  .notes {
+    filter: blur(6px);
+    user-select: none;
+    transition: filter 0.6s;
+  }
+  [data-state="open"] .notes {
+    filter: none;
+    user-select: auto;
+  }
+  .ring {
+    position: relative;
+  }
+  .ring::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem;
+    border-radius: 50%;
+    background: conic-gradient(transparent 40%, var(--primary) 85%, var(--foreground) 98%, transparent);
+    mask: radial-gradient(closest-side, transparent calc(100% - 0.25rem), var(--foreground) calc(100% - 0.2rem));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  [data-state="scanning"] .ring::after {
+    opacity: 1;
+    animation: circle 0.9s linear infinite;
+  }
+  @keyframes circle {
+    to {
+      rotate: 1turn;
+    }
+  }
+</style>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+
+  mountEach<HTMLElement>("[data-lock-demo]", (root) => {
+    const toggle = root.querySelector<HTMLButtonElement>("[data-toggle]");
+    const notes = root.querySelector<HTMLElement>(".notes");
+    if (!toggle || !notes) return () => {};
+    const abort = new AbortController();
+    let pending = 0;
+    let visible = false;
+    let held = false;
+
+    const set = (state: "locked" | "scanning" | "open") => {
+      root.dataset.state = state;
+      notes.setAttribute("aria-hidden", String(state !== "open"));
+    };
+    const next = () => {
+      if (root.dataset.state === "scanning") return;
+      if (root.dataset.state === "open") return set("locked");
+      set("scanning");
+      pending = window.setTimeout(() => set("open"), 1200);
+    };
+    set("locked");
+    toggle.addEventListener(
+      "click",
+      () => {
+        held = true;
+        next();
+      },
+      { signal: abort.signal },
+    );
+    const observer = new IntersectionObserver(([entry]) => (visible = !!entry?.isIntersecting));
+    observer.observe(root);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const auto = window.setInterval(() => {
+      if (visible && !held && !still) next();
+    }, 3200);
+
+    return () => {
+      abort.abort();
+      observer.disconnect();
+      window.clearInterval(auto);
+      window.clearTimeout(pending);
+    };
+  });
+</script>

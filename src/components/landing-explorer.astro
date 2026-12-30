@@ -1,0 +1,192 @@
+---
+import { ArrowRight, Globe } from "@lucide/astro";
+import { Button } from "#brand/starwind/button/index.ts";
+import Section from "#brand/blocks/site/section.astro";
+import BrandIcon from "#brand/components/brand-icon.astro";
+import CopyRow from "#brand/components/copy-row.astro";
+import LibraryIcon from "#src/components/library-icon.astro";
+import { landing, landingExplorer } from "#src/lib/landing";
+import { platformIcons } from "#src/lib/platform-icons";
+
+const { columns, libraries } = landingExplorer();
+const { title, listLabel, docs, browse } = landing.explorer;
+const first = libraries[0]?.slug;
+---
+
+<Section id="all" title={title} layout="center" class="py-16 md:py-24">
+  <div class="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]" data-explorer>
+    <div class="dark relative isolate flex h-80 flex-col justify-end overflow-hidden rounded-card border border-border bg-background text-foreground max-lg:sticky max-lg:top-(--nav-h) max-lg:z-10 md:h-[28rem] lg:order-last lg:h-auto lg:min-h-[36rem]">
+      <div aria-hidden="true" class="absolute inset-x-0 top-0 -z-10 h-full mask-b-from-30% mask-b-to-85% lg:h-5/6 lg:mask-b-from-50% lg:mask-b-to-100%" data-explorer-art></div>
+      {
+        libraries.map((lib) => (
+          <article data-explorer-card={lib.slug} data-tone={lib.tone} hidden={lib.slug !== first} class="flex flex-col items-start gap-3 p-4 md:p-8">
+            <h3 class="hero-copy-shadow flex items-center gap-3 font-heading text-section font-semibold wrap-anywhere">
+              <LibraryIcon slug={lib.slug} class="size-8 shrink-0 text-brand-ink" />
+              {lib.name}
+            </h3>
+            <p class="hero-copy-shadow max-w-xl text-sm text-foreground/85 md:text-base">{lib.tagline}</p>
+            <div class="flex w-full min-w-0 flex-wrap items-center gap-3">
+              <Button href={lib.href}>{docs}<ArrowRight data-icon="inline-end" /></Button>
+              {lib.install && (
+                <CopyRow value={lib.install} kind="command" size="control" copy="icon" class="frost min-w-0 border-foreground/20 max-md:hidden" />
+              )}
+            </div>
+            <ul class="flex flex-wrap gap-x-4 gap-y-2 text-xs text-foreground/70 max-md:hidden">
+              {lib.targets.map((target) => {
+                const icon = platformIcons[target];
+                return (
+                  <li class="flex items-center gap-2">
+                    {icon ? <BrandIcon icon={icon} class="size-3" /> : <Globe class="size-3" aria-hidden="true" />}
+                    {target}
+                  </li>
+                );
+              })}
+            </ul>
+          </article>
+        ))
+      }
+    </div>
+
+    <nav aria-label={listLabel} class="grid grid-cols-2 content-start gap-x-3">
+      {
+        columns.map((groups, column) => (
+          <div class="flex min-w-0 flex-col gap-3">
+            {groups.map((group) => (
+              <div class="flex flex-col" style={`--tone:var(--${group.tone})`}>
+                <p class="flex items-center gap-2 px-2 py-1 text-xs font-semibold text-muted-foreground">
+                  <span aria-hidden="true" class="size-2 shrink-0 rounded-pill bg-(--tone)"></span>
+                  {group.label}
+                </p>
+                <ul class="flex flex-col">
+                  {group.items.map((lib) => (
+                    <li>
+                      <a
+                        href={lib.href}
+                        data-explorer-item={lib.slug}
+                        aria-current={lib.slug === first ? "true" : undefined}
+                        class="flex min-w-0 items-center gap-2 rounded-control border border-transparent px-2 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:border-(--tone) aria-[current=true]:text-foreground"
+                      >
+                        <LibraryIcon slug={lib.slug} class="size-4 shrink-0" />
+                        <span class="truncate">{lib.shortName}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {column === 0 && (
+              <a href="/libraries/" class="flex items-center gap-2 rounded-control border border-transparent px-2 py-1 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {browse}
+                <ArrowRight class="cn-rtl-flip size-4 shrink-0" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        ))
+      }
+    </nav>
+  </div>
+</Section>
+
+<script>
+  import { mountEach } from "@hmziqrs/brand-core/page";
+
+  const HOVER_INTENT_MS = 90;
+
+  mountEach<HTMLElement>("[data-explorer]", (root) => {
+    const art = root.querySelector<HTMLElement>("[data-explorer-art]");
+    const items = [...root.querySelectorAll<HTMLAnchorElement>("[data-explorer-item]")];
+    const cards = [...root.querySelectorAll<HTMLElement>("[data-explorer-card]")];
+    if (!art) return () => {};
+
+    const abort = new AbortController();
+    const { signal } = abort;
+    let current = cards.find((card) => !card.hidden)?.dataset.explorerCard ?? "";
+    let paint: (() => void) | undefined;
+    let unmount: (() => void) | undefined;
+    let timer = 0;
+    let touched = false;
+    let wasCurrent = false;
+
+    const load = async () => {
+      const [{ libraryShader }, { mountShader }] = await Promise.all([
+        import("#src/lib/library-shaders"),
+        import("#src/lib/shader-canvas"),
+      ]);
+      if (signal.aborted) return;
+      paint = () => {
+        const tone = cards.find((card) => card.dataset.explorerCard === current)?.dataset.tone;
+        const canvas = document.createElement("canvas");
+        canvas.className = "absolute inset-0 h-full w-full";
+        unmount?.();
+        art.replaceChildren(canvas);
+        unmount = mountShader(canvas, libraryShader(current), `--${tone}`);
+      };
+      paint();
+    };
+
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        near.disconnect();
+        void load();
+      },
+      { rootMargin: "200px" },
+    );
+    near.observe(root);
+
+    const select = (slug: string) => {
+      if (!slug || slug === current) return;
+      current = slug;
+      for (const card of cards) card.hidden = card.dataset.explorerCard !== slug;
+      for (const item of items) {
+        if (item.dataset.explorerItem === slug) item.setAttribute("aria-current", "true");
+        else item.removeAttribute("aria-current");
+      }
+      paint?.();
+    };
+
+    for (const item of items) {
+      const slug = item.dataset.explorerItem ?? "";
+      item.addEventListener(
+        "pointerenter",
+        (event) => {
+          if (event.pointerType !== "mouse") return;
+          timer = window.setTimeout(() => select(slug), HOVER_INTENT_MS);
+        },
+        { signal },
+      );
+      item.addEventListener("pointerleave", () => window.clearTimeout(timer), { signal });
+      item.addEventListener(
+        "pointerdown",
+        (event) => {
+          touched = event.pointerType !== "mouse";
+          wasCurrent = slug === current;
+        },
+        { signal },
+      );
+      item.addEventListener(
+        "focus",
+        () => {
+          if (item.matches(":focus-visible")) select(slug);
+        },
+        { signal },
+      );
+      item.addEventListener(
+        "click",
+        (event) => {
+          if (!touched || wasCurrent) return;
+          event.preventDefault();
+          select(slug);
+        },
+        { signal },
+      );
+    }
+
+    return () => {
+      abort.abort();
+      near.disconnect();
+      window.clearTimeout(timer);
+      unmount?.();
+    };
+  });
+</script>

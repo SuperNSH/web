@@ -32,7 +32,8 @@ float hash(vec2 p) {
 }
 
 vec3 srgb(vec3 c) {
-  return pow(max(c, 0.0), vec3(1.0 / 2.2));
+  c = max(c, 0.0);
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
 
 vec3 accent() {

@@ -45,13 +45,27 @@ void main() {
   }
   light += stroke(r - radius, 0.0022) * mix(tone, white, 0.45) * 0.9;
 
-  for (float k = 0.0; k < 2.0; k++) {
-    vec2 tilted = rotate(-0.35 + k * 0.9) * p;
-    vec2 ring = tilted / vec2(0.54, 0.13 + 0.05 * k);
-    float d = (length(ring) - 1.0) * 0.15;
-    float lag = fract(time * (0.09 + 0.04 * k) - atan(ring.y, ring.x) / TAU);
+  float spread = max(halfWidth() - 0.3, 0.2) * 0.32;
+  for (float k = 0.0; k < 5.0; k++) {
+    float far = max(k - 1.0, 0.0);
+    vec2 axes = vec2(0.54 + far * spread, 0.13 + 0.05 * k + 0.02 * far);
+    vec2 tilted = rotate(far > 0.0 ? 0.3 * sin(k * 2.4) : -0.35 + k * 0.9) * p;
+    vec2 ring = tilted / axes;
+    float reach = length(ring);
+    float d = reach * (reach - 1.0) / max(length(ring / axes), 0.0001);
+    if (abs(d) > 0.13) continue;
+    float turn = time * (far > 0.0 ? 0.075 - 0.014 * far : 0.09 + 0.04 * k) + k * 0.37;
+    float lag = fract(turn - atan(ring.y, ring.x) / TAU);
     float hide = 1.0 - step(0.0, tilted.y) * step(r, radius);
-    light += (stroke(d, 0.001) * tone * 0.35 + exp(-lag * 12.0) * exp(-abs(d) * 110.0) * mix(tone, white, exp(-lag * 30.0)) * 1.2) * hide;
+    light += (stroke(d, 0.001) * tone * 0.4 + exp(-lag * 9.0) * exp(-abs(d) * 110.0) * mix(tone, white, exp(-lag * 30.0)) * 1.2) * hide;
+
+    vec2 tile = vec2(0.018 + 0.017 * step(0.5, mod(k, 3.0)), 0.018 + 0.017 * step(1.5, mod(k, 3.0)));
+    for (float side = 0.0; side < 2.0; side++) {
+      float at = (turn + side * 0.46) * TAU;
+      float card = box(tilted - axes * vec2(cos(at), sin(at)), tile, 0.009);
+      light *= 1.0 - disc(card) * hide * 0.8;
+      light += (disc(card) * tone * 0.3 + stroke(card, 0.0016) * mix(tone, white, 0.5) + exp(-max(card, 0.0) * 60.0) * tone * 0.18) * hide;
+    }
   }
 
   emit(light * calm(uv));
@@ -90,6 +104,7 @@ void main() {
   light += edges * mix(tone, white, 0.25) * 0.85;
   light += stroke(polygon, 0.0022) * mix(tone, white, 0.55) * 1.4;
 
+  float outside = smoothstep(outer + 0.06, outer + 0.24, r);
   const float tile = 0.12;
   vec2 cell = floor((p + vec2(0.0, time * 0.012)) / tile);
   for (float x = -1.0; x <= 1.0; x++) {
@@ -98,7 +113,7 @@ void main() {
       vec2 at = (id + vec2(hash(id), hash(id + 5.0))) * tile - vec2(0.0, time * 0.012);
       float d = length(p - at) - (0.014 + 0.03 * hash(id + 11.0));
       float glow = 0.5 + 0.5 * sin(time * (0.4 + hash(id + 2.0)) + hash(id) * TAU);
-      light += inside * step(0.5, hash(id + 23.0)) * (disc(d) * 0.2 + stroke(d, 0.0022) * 0.35) * mix(tone, white, hash(id + 31.0)) * glow;
+      light += (inside + outside * 0.55) * step(0.5, hash(id + 23.0)) * (disc(d) * 0.2 + stroke(d, 0.0022) * 0.35) * mix(tone, white, hash(id + 31.0)) * glow;
     }
   }
   light += inside * tone * exp(-r * 8.0) * 0.45;
@@ -109,7 +124,18 @@ void main() {
   float tick = stroke((fract(angle * 72.0) - 0.5) / 72.0 * TAU * r, 0.0012);
   float major = step(fract(floor(angle * 72.0) / 6.0), 0.01);
   light += tick * step(outer + 0.034, r) * step(r, outer + 0.05 + 0.022 * major) * mix(tone, white, major * 0.6) * 0.9;
-  light += stroke(r - outer - 0.1, 0.001) * step(0.45, fract(angle * 3.0 - time * 0.03)) * tone * 0.5;
+
+  const float gap = 0.145;
+  float band = max(floor((r - outer - 0.1) / gap + 0.5), 0.0);
+  float circle = r - outer - 0.1 - band * gap;
+  float way = mod(band, 2.0) * 2.0 - 1.0;
+  float dial = atan(p.y, p.x) / TAU + way * time * 0.012 + band * 0.17;
+  float arc = step(0.4, fract(dial * (3.0 + band)));
+  light += stroke(circle, 0.0011) * (0.3 + 0.7 * arc) * tone * 0.6;
+  float count = 120.0 + band * 48.0;
+  float notch = stroke((fract(dial * count) - 0.5) / count * TAU * r, 0.0011);
+  float long_ = step(fract(floor(dial * count) / 8.0), 0.01);
+  light += notch * arc * step(0.008, circle) * step(circle, 0.018 + 0.018 * long_) * mix(tone, white, long_ * 0.6) * 0.7;
   light += tone * exp(-abs(r - outer) * 16.0) * 0.22;
 
   emit(light * calm(uv));
@@ -129,24 +155,27 @@ void main() {
 
   float wave = fract(r * 8.0 - time * 0.55);
   float ring = exp(-min(wave, 1.0 - wave) * 26.0);
-  vec3 light = ring * tone * exp(-r * 2.3) * (0.55 + 1.8 * beam);
+  vec3 light = ring * tone * exp(-r * 1.15) * (0.4 + 1.3 * beam);
   light += beam * tone * exp(-r * 1.8) * (0.2 + 0.25 * sin(r * 90.0 - time * 7.0));
 
-  for (float i = 0.0; i < 9.0; i++) {
-    float angle = i / 9.0 * TAU + hash(vec2(i, 1.0)) * 0.6 + time * (0.02 + 0.03 * hash(vec2(i, 2.0)));
-    float reach = 0.24 + 0.34 * hash(vec2(i, 3.0));
-    vec2 way = vec2(cos(angle), sin(angle));
-    vec2 at = way * reach;
+  vec2 room = vec2(max(halfWidth() * 0.97, 0.36), 0.44);
+  for (float i = 0.0; i < 13.0; i++) {
+    float angle = i / 13.0 * TAU + hash(vec2(i, 1.0)) * 0.5 + time * (0.015 + 0.02 * hash(vec2(i, 2.0)));
+    vec2 at = vec2(cos(angle), sin(angle)) * room * (0.52 + 0.48 * hash(vec2(i, 3.0)));
+    float reach = length(at);
+    vec2 way = at / reach;
     float phase = fract(reach * 8.0 - time * 0.55);
     float ping = exp(-phase * 3.5);
     float linked = smoothstep(0.93, 0.995, dot(way, aim));
+
+    float d = length(p - at);
+    if (d > 0.25 && linked <= 0.0) continue;
 
     float along = clamp(dot(p, way), 0.035, reach - 0.02);
     float wire = length(p - way * along);
     float packet = exp(-fract(along * 7.0 - time * 1.4) * 7.0);
     light += linked * stroke(wire, 0.0014) * mix(tone, white, packet) * (0.45 + packet * 1.6);
 
-    float d = length(p - at);
     light += disc(d - 0.011) * mix(tone, white, max(ping, linked)) * (0.5 + ping + linked);
     light += stroke(d - 0.026, 0.0012) * tone * (0.25 + linked * 1.2);
     light += stroke(d - 0.026 - phase * 0.07, 0.001) * ping * tone * 0.8;
@@ -172,23 +201,24 @@ void main() {
   vec3 tone = srgb(tint);
   vec3 white = srgb(bright);
   vec2 p = uv - focus();
-  float r = length(p);
-  vec2 lens = vec2(0.17 * sin(time * 0.47), 0.13 * sin(time * 0.71));
-  lens = mix(lens, clamp(pointer - focus(), -0.3, 0.3), stir);
+  float roam = max(halfWidth() * 0.68, 0.17);
+  vec2 lens = vec2(roam * sin(time * 0.23), 0.13 * sin(time * 0.61));
+  vec2 limit = vec2(max(roam, 0.3), 0.3);
+  lens = mix(lens, clamp(pointer - focus(), -limit, limit), stir);
   float away = length(p - lens);
   float inside = 1.0 - smoothstep(0.205, 0.212, away);
-  float envelope = exp(-pow(r / 0.47, 8.0));
 
   float field = smoke(mix(p, lens + (p - lens) * 0.72, inside));
   float levels = field * mix(17.0, 38.0, inside);
   float line = abs(fract(levels + 0.5) - 0.5) / max(fwidth(levels), 0.0001);
   float crisp = 1.0 - smoothstep(0.4, 1.6, line);
 
-  vec3 soft = tone * pow(field, 3.0) * 1.5;
-  soft += tone * (1.0 - smoothstep(0.0, 5.0, line)) * 0.09;
+  float haze = max(field - 0.36, 0.0) / 0.64;
+  vec3 soft = tone * haze * haze * 0.85;
+  soft += tone * (1.0 - smoothstep(0.0, 5.0, line)) * (0.05 + haze * 0.5);
   vec3 sharp = tone * pow(field, 2.0) * 0.45 + crisp * mix(tone, white, smoothstep(0.42, 0.72, field)) * 1.25;
   sharp += step(0.5, fract(levels * 0.5)) * tone * 0.07;
-  vec3 light = mix(soft, sharp, inside) * envelope;
+  vec3 light = mix(soft, sharp, inside);
 
   light += stroke(away - 0.21, 0.0028) * mix(tone, white, 0.6) * 1.5;
   light += exp(-abs(away - 0.21) * 30.0) * tone * 0.55;
@@ -209,29 +239,33 @@ void main() {
   float a = atan(p.y, p.x);
   float cycle = mod(time, 11.0);
   float close = 1.0 - smoothstep(9.6, 11.0, cycle);
-  vec3 light = tone * 0.22 * exp(-r * 3.2);
+  vec3 light = tone * 0.22 * exp(-r * 5.0);
+  float wide = max(halfWidth(), 0.5);
 
-  for (float order = 0.0; order < 5.0; order++) {
-    float tier = 4.0 - order;
-    float start = 0.2 + tier * 0.6;
+  for (float order = 0.0; order < 9.0; order++) {
+    float tier = 8.0 - order;
+    float outer = max(tier - 4.0, 0.0);
+    float start = 0.2 + tier * 0.5;
     float open = smoothstep(start, start + 1.6, cycle) * close;
     float petals = 5.0 + tier * 2.0;
     float way = mod(tier, 2.0) * 2.0 - 1.0;
     float spin = time * 0.11 * way + tier * 0.9 + (1.0 - open) * 1.4 * way;
     float wave = abs(cos((a + spin) * petals * 0.5));
-    float size_ = (0.1 + tier * 0.082) * (0.74 + 0.26 * open);
+    float faint = 1.0 / (1.0 + outer * 0.65);
+    float size_ = (0.1 + min(tier, 4.0) * 0.082 + outer * (wide - 0.38) * 0.35) * (0.74 + 0.26 * open);
     float shape = size_ * (0.68 + 0.42 * pow(wave, 0.55));
-    float d = r - shape;
+    float slant = size_ * 0.1155 * petals * sqrt(max(1.0 - wave * wave, 0.0)) / (pow(max(wave, 0.001), 0.45) * max(r, 0.05));
+    float d = (r - shape) / sqrt(1.0 + slant * slant * step(4.5, tier));
     float inner = clamp(r / shape, 0.0, 1.0);
 
     float petal = disc(d);
     light *= 1.0 - petal * 0.55;
-    light += petal * tone * (0.06 + pow(inner, 3.0) * 0.5) * (0.5 + 0.5 * open);
-    light += stroke(d, 0.0018 + 0.0008 * open) * mix(tone * 0.8, mix(tone, white, 0.55), open);
-    light += exp(-abs(d) * 45.0) * tone * (0.12 + 0.3 * open);
+    light += petal * tone * (0.06 * step(tier, 4.0) + pow(inner, 3.0 + outer * 2.0) * 0.5) * (0.5 + 0.5 * open) * faint * (1.0 - 0.4 * step(4.5, tier));
+    light += stroke(d, 0.0018 + 0.0008 * open) * mix(tone * 0.8, mix(tone, white, 0.55), open) * faint;
+    light += exp(-abs(d) * 45.0) * tone * (0.12 + 0.3 * open) * faint;
     float vein = abs(fract((a + spin) * petals / TAU) - 0.5) * TAU / petals * r;
-    light += petal * stroke(vein, 0.0008) * tone * inner * 0.55 * open;
-    light += stroke(r - shape * 0.82, 0.0008) * tone * 0.3 * open * wave;
+    light += petal * stroke(vein, 0.0008) * tone * inner * 0.55 * open * faint;
+    light += stroke(r - shape * 0.82, 0.0008) * tone * 0.3 * open * wave * step(tier, 4.0);
     float flash = step(start + 1.3, cycle) * exp(-max(cycle - start - 1.3, 0.0) * 2.6);
     light += stroke(d, 0.004) * white * flash * close;
   }
@@ -242,7 +276,7 @@ void main() {
   for (float k = 0.0; k < 40.0; k++) {
     float phase = fract(time * 0.11 + hash(vec2(k, 1.0)));
     float angle = k * 2.39996 + phase * 1.4;
-    vec2 at = vec2(cos(angle), sin(angle)) * (0.08 + phase * 0.4);
+    vec2 at = vec2(cos(angle) * max(halfWidth(), 0.48), sin(angle) * 0.48) * (0.16 + phase * 0.84);
     light += exp(-length(p - at) * 190.0) * sin(phase * 3.14159) * mix(tone, white, 0.6) * 0.9 * smoothstep(3.0, 6.0, cycle) * close;
   }
 
@@ -258,23 +292,24 @@ void main() {
   vec2 p = uv - focus();
   float wall = 0.05 * sin(p.y * 7.0 + time * 0.8) - 0.02;
   float side = p.x - wall;
-  float envelope = smoothstep(0.57, 0.4, abs(p.x));
-  vec3 light = tone * 0.12 * exp(-length(p) * 2.4);
+  float fan = 1.0 + 0.25 * smoothstep(0.3, 1.0, -side);
+  float pinch = smoothstep(0.0, 0.5, side) * (1.0 - smoothstep(0.5, 1.1, side));
+  vec3 light = tone * 0.12 * exp(-length(p) * 5.0);
 
   for (float i = 0.0; i < 30.0; i++) {
     float lane = (i / 29.0 - 0.5) * 0.78;
     float open = smoothstep(0.42, 0.6, noise(vec2(i * 0.34, time * 0.42)));
     open = max(open, stir * exp(-pow((pointer.y - focus().y - lane) * 9.0, 2.0)));
-    float bunch = 1.0 - 0.55 * smoothstep(0.0, 0.5, side) - 0.12 * exp(-side * side * 40.0);
+    float bunch = fan - 0.55 * pinch - 0.12 * exp(-side * side * 40.0);
     float flow = 0.016 * sin(p.x * 13.0 + i * 1.7 - time * 1.6);
     float y = lane * bunch + flow;
     float d = abs(p.y - y);
     float pulse = exp(-fract(time * (0.3 + 0.3 * hash(vec2(i, 3.0))) - p.x * 1.5 + hash(vec2(i, 6.0))) * 8.0);
     float before = 1.0 - smoothstep(-0.012, 0.004, side);
     float after = (1.0 - before) * open;
-    light += stroke(d, 0.0008) * tone * (before * 0.42 + after * 0.85) * envelope;
-    light += exp(-d * 380.0) * pulse * mix(tone, white, 0.35 + 0.5 * after) * (before * 0.75 + after * 1.5) * envelope;
-    light += exp(-d * 70.0) * after * tone * 0.1 * envelope;
+    light += stroke(d, 0.0008) * tone * (before * 0.42 + after * 0.85);
+    light += exp(-d * 380.0) * pulse * mix(tone, white, 0.35 + 0.5 * after) * (before * 0.75 + after * 1.5);
+    light += exp(-d * 70.0) * after * tone * 0.1;
 
     float hit = exp(-length(vec2(side * 1.6, p.y - lane - flow)) * 70.0);
     light += hit * (1.0 - open) * mix(tone, white, 0.5) * (0.7 + 0.6 * pulse);
@@ -298,7 +333,8 @@ void main() {
   float r = length(p);
   float speech = 0.5 + 0.5 * sin(time * 1.9) * sin(time * 0.73 + 1.0);
   float level = 0.3 + 0.7 * max(speech, stir);
-  vec3 light = tone * exp(-r * 3.4) * (0.16 + 0.2 * level);
+  float edge = halfWidth() * 1.22;
+  vec3 light = tone * exp(-r * 5.0) * (0.16 + 0.2 * level);
 
   float around = abs(atan(p.x, p.y)) / 3.14159;
   const float bars = 72.0;
@@ -318,10 +354,19 @@ void main() {
 
   for (float k = 0.0; k < 4.0; k++) {
     float phase = fract(time * 0.3 + k * 0.25);
-    float ripple = 0.24 + phase * 0.34;
-    float wobble = (noise(vec2(atan(p.y, p.x) * 3.0, time * 1.5 + k * 7.0)) - 0.5) * 0.03 * level;
-    light += stroke(r + wobble - ripple, 0.0012) * tone * (1.0 - phase) * level * 0.7;
+    float ripple = 0.24 + phase * max(edge - 0.2, 0.34);
+    float wobble = (noise(p / max(r, 0.001) * 2.2 + vec2(time * 0.9, k * 7.0)) - 0.5) * 0.03 * level;
+    light += stroke(r + wobble - ripple, 0.0012) * tone * (1.0 - phase) * level * 1.1;
   }
+
+  const float pitch = 0.0195;
+  float track = abs(p.x) - 0.56;
+  float column = floor(track / pitch);
+  float phrase = 0.4 + 0.6 * smoothstep(0.25, 0.65, noise(vec2(column * 0.09 - time * 0.9, 21.0)));
+  float sample_ = noise(vec2(column * 0.83 - time * 2.2, 5.0)) * 0.6 + noise(vec2(column * 0.37, time * 3.4)) * 0.4;
+  float loud = 0.006 + pow(sample_, 1.6) * phrase * (0.4 + 0.35 * smoothstep(0.1, 0.6, track)) * smoothstep(-0.04, 0.16, track);
+  float tape = max(abs(track - (column + 0.5) * pitch) - 0.0046, abs(p.y) - loud);
+  light += step(0.0, track) * disc(tape) * mix(tone, white, pow(clamp(abs(p.y) / 0.24, 0.0, 1.0), 2.0)) * 0.8;
 
   vec2 m = p - vec2(0.0, 0.018);
   float capsule = box(m, vec2(0.04, 0.068), 0.04);
@@ -355,15 +400,16 @@ void main() {
   float turning = sin(smoothstep(0.82, 1.0, fract(phase)) * 3.14159);
 
   float r = length(p);
-  float envelope = 1.0 - smoothstep(0.33, 0.43, max(abs(flat_.x), abs(flat_.y)));
+  float square = max(abs(flat_.x), abs(flat_.y));
+  float envelope = mix(0.34, 1.0, 1.0 - smoothstep(0.36, 0.44, square));
   float wave = pow(0.5 + 0.5 * sin(r * 24.0 - time * 2.4), 6.0);
-  vec3 light = tone * 0.16 * exp(-r * 2.8);
+  vec3 light = tone * 0.16 * exp(-r * 5.0);
   light += stroke(d, 0.0075) * mix(tone * 0.5, mix(tone, white, 0.6), wave) * (0.55 + wave * 0.9 + turning) * envelope;
   light += stroke(d - 0.017, 0.0011) * tone * (0.3 + wave * 0.5) * envelope;
   light += exp(-d * 75.0) * tone * (0.2 + wave * 0.4 + turning * 0.3) * envelope;
   light += disc(length(f) * tile - 0.0065) * mix(tone, white, turning) * (0.35 + turning) * envelope;
 
-  float edge = max(abs(flat_.x), abs(flat_.y)) - 0.44;
+  float edge = square - 0.44;
   light += stroke(edge, 0.0015) * tone * 0.55;
   float lag = fract(time * 0.14 - atan(flat_.y, flat_.x) / TAU);
   light += exp(-lag * 8.0) * exp(-abs(edge) * 75.0) * mix(tone, white, exp(-lag * 24.0)) * 1.2;
@@ -380,7 +426,8 @@ void main() {
   vec2 p = uv - focus();
   vec2 heart_ = vec2(-0.1, 0.0);
   float voice = 0.5 + 0.5 * sin(time * 2.3) * sin(time * 0.9);
-  vec3 light = tone * 0.2 * exp(-length(p - heart_) * 3.2);
+  float wide = halfWidth();
+  vec3 light = tone * 0.2 * exp(-length(p - heart_) * 5.0);
 
   vec2 q0 = p - heart_;
   float wobble = 1.0 + 0.13 * sin(atan(q0.y, q0.x) * 5.0 + time * 2.0) * voice;
@@ -389,30 +436,42 @@ void main() {
   for (float i = 0.0; i < 9.0; i++) {
     float phase = fract(time * 0.16 + i / 9.0);
     float lane = hash(vec2(i, 4.0)) - 0.5;
-    vec2 at = heart_ + vec2(phase * 0.66, lane * 0.62 * phase + sin(time * 1.4 + i * 2.0) * 0.016);
+    vec2 at = heart_ + vec2(phase * max(wide + 0.15, 0.66), lane * 0.62 * phase + sin(time * 1.4 + i * 2.0) * 0.016);
     at += (pointer - focus() - at) * 0.08 * phase;
     float size_ = 0.05 * (1.0 - phase) + 0.011;
-    field += size_ * size_ / max(dot(p - at, p - at), 0.0001);
+    field += size_ * size_ / max(dot(p - at, p - at), 0.000001);
   }
 
-  float slope = max(fwidth(field), 0.0001);
-  float edge = (field - 1.0) / slope / size.y;
+  float level = inversesqrt(field);
+  float slope = max(fwidth(level), 0.0001);
+  float edge = (1.0 - level) / slope / size.y;
   float inside = smoothstep(-0.002, 0.002, edge);
   float depth = clamp((field - 1.0) * 0.35, 0.0, 1.0);
   light += inside * mix(tone * 0.3, mix(tone, white, 0.5), depth * depth);
   light += stroke(edge, 0.0028) * mix(tone, white, 0.55) * 1.3;
   for (float k = 0.0; k < 3.0; k++) {
     float iso = 0.58 - k * 0.16;
-    light += stroke((field - iso) / slope / size.y, 0.0013) * tone * (0.65 - k * 0.17);
+    light += stroke((inversesqrt(iso) - level) / slope / size.y, 0.0013) * tone * (0.65 - k * 0.17);
   }
 
-  for (float row = 0.0; row < 5.0; row++) {
-    float y = (row - 2.0) * 0.064;
-    float flow = p.x * 13.0 - time * 1.4 + row * 4.7;
-    float word = step(0.25, fract(flow * 0.47)) * step(0.2, hash(vec2(floor(flow * 0.47), row)));
-    float reach = smoothstep(-0.5, -0.3, p.x) * (1.0 - smoothstep(-0.27, -0.2, p.x));
-    float line = box(vec2(0.0, p.y - y * (1.0 - smoothstep(-0.4, -0.2, p.x) * 0.6)), vec2(0.01, 0.0065), 0.005);
-    light += disc(line) * word * reach * mix(tone, white, 0.35) * (1.0 - inside);
+  float fan = smoothstep(0.2, 1.0, abs(p.x));
+  for (float row = 0.0; row < 7.0; row++) {
+    if (p.x < 0.0) {
+      float y = (row - 3.0) * 0.064 * (1.0 + fan * 0.9);
+      float flow = p.x * 17.0 - time * 1.8 + row * 4.7;
+      float word = step(0.25, fract(flow * 0.47)) * step(0.2, hash(vec2(floor(flow * 0.47), row)));
+      float reach = 1.0 - smoothstep(-0.27, -0.2, p.x);
+      float line = box(vec2(0.0, p.y - y * (1.0 - smoothstep(-0.62, -0.18, p.x) * 0.6)), vec2(0.01, 0.0065), 0.005);
+      light += disc(line) * word * reach * mix(tone, white, 0.35) * (1.0 - inside);
+    } else {
+      float pitch = 11.0 + row * 2.6;
+      float beat = p.x * pitch - time * (2.6 + row * 0.35) + row * 1.9;
+      float swell = 0.012 + 0.085 * fan * (0.35 + 0.65 * noise(vec2(p.x * 4.0 - time * 1.1, row * 0.6)));
+      float sound = p.y - (row - 3.0) * 0.018 * (1.0 + fan * 2.4) - swell * sin(beat);
+      sound /= sqrt(1.0 + pow(swell * pitch * cos(beat), 2.0));
+      float carry = smoothstep(0.02, 0.2, p.x) * (1.0 - inside);
+      light += (stroke(sound, 0.0014) * mix(tone, white, 0.12 * row) * 0.75 + exp(-abs(sound) * 90.0) * tone * 0.12) * carry;
+    }
   }
 
   emit(light * calm(uv));

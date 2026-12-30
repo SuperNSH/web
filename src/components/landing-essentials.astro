@@ -1,0 +1,303 @@
+---
+import { ArrowDown, Camera, Check, Copy, Mail, MessageCircle, Printer, Save, Star } from "@lucide/astro";
+import { Button } from "#brand/starwind/button/index.ts";
+import { Switch } from "#brand/starwind/switch/index.ts";
+import Section from "#brand/blocks/site/section.astro";
+import TabStrip from "#brand/components/tab-strip.astro";
+import Tag from "#brand/components/tag.astro";
+import LandingTile from "#src/components/landing-tile.astro";
+import { landing, landingRoles } from "#src/lib/landing";
+
+const roles = landingRoles("essentials");
+
+const shareTargets = [
+  { id: "messages", label: "Messages", icon: MessageCircle },
+  { id: "mail", label: "Mail", icon: Mail },
+  { id: "copy", label: "Copy", icon: Copy },
+];
+
+const routes = [
+  { link: "notes://posts/42", screen: "Post", param: "id: 42" },
+  { link: "notes://u/sara", screen: "Profile", param: 'name: "sara"' },
+  { link: "notes://settings", screen: "Settings", param: "no params" },
+];
+
+const networks = [
+  { value: "online", label: "Online", tone: "success", title: "Connected over Wi-Fi", body: "The check got a 204 back." },
+  { value: "offline", label: "Offline", tone: "destructive", title: "No connection", body: "Show saved data and try later." },
+  { value: "captive", label: "Captive", tone: "warning", title: "Behind a sign-in page", body: "The check got something else back." },
+] as const;
+
+const logLines = [
+  { level: "info", text: "app started version=1.4.0" },
+  { level: "info", text: "sign in email=[redacted]" },
+  { level: "warn", text: "retry token=[redacted]" },
+  { level: "info", text: "synced 12 notes" },
+  { level: "info", text: "rotated app.log" },
+];
+
+const requests = [
+  { method: "GET", path: "/notes", status: "401", tone: "text-warning" },
+  { method: "POST", path: "/refresh", status: "200", tone: "text-success" },
+  { method: "GET", path: "/notes", status: "200", tone: "text-success" },
+];
+
+const jobs = [
+  { name: "refresh-inbox", when: "every 15 min", delay: "0s" },
+  { name: "sync-notes", when: "every hour", delay: "-2s" },
+  { name: "clear-cache", when: "once", delay: "-4s" },
+];
+
+const device = [
+  { term: "Model", value: "iPhone18,1" },
+  { term: "OS", value: "iOS 26.2" },
+  { term: "App", value: "1.4.0 (42)" },
+];
+
+const stars = [1, 2, 3, 4, 5];
+---
+
+<Section id="essentials" title={landing.essentials.title} layout="center" class="py-16 md:py-24">
+  <div class="flex snap-x snap-mandatory gap-3 overflow-x-auto *:w-4/5 *:shrink-0 *:snap-center sm:grid sm:grid-cols-2 sm:overflow-visible sm:*:w-auto lg:grid-cols-4">
+    <LandingTile slug="permissions" role={roles.permissions}>
+      <div data-view="ask" class="m-auto flex w-full max-w-64 flex-col items-center gap-3 p-4 text-center">
+        <Camera class="size-8 text-primary" aria-hidden="true" />
+        <p class="text-sm font-semibold">“Notes” wants to use the camera</p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <Button type="button" size="sm" variant="outline" data-go="denied">Don't allow</Button>
+          <Button type="button" size="sm" data-go="granted">Allow</Button>
+        </div>
+      </div>
+      <div data-view="granted" hidden class="m-auto flex flex-col items-center gap-3 p-4">
+        <Tag tone="success">granted</Tag>
+        <Button type="button" size="sm" variant="ghost" data-go="ask">Ask again</Button>
+      </div>
+      <div data-view="denied" hidden class="m-auto flex flex-col items-center gap-3 p-4 text-center">
+        <Tag tone="destructive">denied</Tag>
+        <p class="text-sm text-muted-foreground">You can send people to Settings.</p>
+        <Button type="button" size="sm" variant="ghost" data-go="ask">Ask again</Button>
+      </div>
+    </LandingTile>
+
+    <LandingTile slug="share" role={roles.share}>
+      <div class="m-auto flex w-full flex-col gap-4 p-4">
+        <p class="truncate rounded-control border border-border px-3 py-2 text-sm">Trip photos.zip</p>
+        <div class="grid grid-cols-3 gap-2">
+          {shareTargets.map((target) => (
+            <Button type="button" variant="outline" class="h-16 flex-col gap-1 text-xs" data-go={target.id}>
+              <target.icon class="size-5" aria-hidden="true" />{target.label}
+            </Button>
+          ))}
+        </div>
+        <div class="flex h-6 items-center justify-center" aria-live="polite">
+          {shareTargets.map((target) => (
+            <span data-view={target.id} hidden><Tag tone="success">success</Tag></span>
+          ))}
+        </div>
+      </div>
+    </LandingTile>
+
+    <LandingTile slug="deep-links" role={roles["deep-links"]}>
+      <ul aria-label="Links and the screens they open" class="m-auto flex w-full flex-col gap-2 p-4 text-xs">
+        {routes.map((route, i) => (
+          <li class="route flex flex-col gap-1 rounded-control border border-border px-3 py-2" style={`animation-delay:${i * 2}s`}>
+            <span class="truncate text-brand-ink">{route.link}</span>
+            <span class="flex items-center gap-2 text-muted-foreground">
+              <ArrowDown class="size-3" aria-hidden="true" />
+              <span class="font-semibold text-foreground">{route.screen}</span>
+              {route.param}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </LandingTile>
+
+    <LandingTile slug="connectivity" role={roles.connectivity}>
+      <TabStrip variant="segmented" driver="panel" label="Network state" value="online" items={networks.map(({ value, label }) => ({ value, label }))} class="m-auto flex w-full flex-col items-center gap-4 p-4">
+        {networks.map((network) => (
+          <div slot={`panel-${network.value}`} class="flex flex-col items-center gap-2 text-center">
+            <Tag tone={network.tone} marker>{network.value}</Tag>
+            <p class="text-sm font-semibold">{network.title}</p>
+            <p class="text-xs text-muted-foreground">{network.body}</p>
+          </div>
+        ))}
+      </TabStrip>
+    </LandingTile>
+
+    <LandingTile slug="logging" role={roles.logging} stageClass="dark bg-background text-foreground">
+      <ul aria-label="Log lines with secrets masked" class="mt-auto flex flex-col gap-2 p-4 text-xs">
+        {logLines.map((line, i) => (
+          <li class="demo-arrive flex min-w-0 gap-2" style={`animation-delay:${i * 0.4}s`}>
+            <span class={line.level === "warn" ? "text-warning" : "text-success"}>{line.level}</span>
+            <span class="truncate">{line.text}</span>
+          </li>
+        ))}
+      </ul>
+    </LandingTile>
+
+    <LandingTile slug="http" role={roles.http}>
+      <ul aria-label="A request replayed after one token refresh" class="m-auto flex w-full flex-col gap-2 p-4 text-xs">
+        {requests.map((request, i) => (
+          <li class="demo-arrive flex items-center gap-3 rounded-control border border-border px-3 py-2" style={`animation-delay:${i * 0.8}s`}>
+            <span class="w-8 text-muted-foreground">{request.method}</span>
+            <span class="truncate">{request.path}</span>
+            <span class:list={["ms-auto font-semibold", request.tone]}>{request.status}</span>
+          </li>
+        ))}
+      </ul>
+    </LandingTile>
+
+    <LandingTile slug="form" role={roles.form}>
+      <div class="field m-auto flex w-full flex-col gap-2 p-4">
+        <label for="landing-email" class="text-sm font-semibold">Email</label>
+        <input
+          id="landing-email"
+          type="email"
+          required
+          autocomplete="off"
+          value="sara@"
+          class="h-12 w-full min-w-0 rounded-control border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        <p class="bad text-xs text-destructive">Enter a full email address.</p>
+        <p class="good flex items-center gap-1 text-xs text-success"><Check class="size-3" aria-hidden="true" />Looks good.</p>
+      </div>
+    </LandingTile>
+
+    <LandingTile slug="pdf-export" role={roles["pdf-export"]}>
+      <div class="m-auto flex flex-col items-center gap-3 p-4">
+        <div class="flex w-40 flex-col gap-2 rounded-chip border border-border p-3">
+          <p class="text-xs font-semibold">Receipt #1024</p>
+          <span aria-hidden="true" class="h-1 w-full rounded-pill bg-foreground/24"></span>
+          <span aria-hidden="true" class="h-1 w-2/3 rounded-pill bg-foreground/24"></span>
+          <span aria-hidden="true" class="h-1 w-full rounded-pill bg-foreground/24"></span>
+          <span aria-hidden="true" class="h-1 w-1/2 rounded-pill bg-primary"></span>
+        </div>
+        <p aria-hidden="true" class="flex gap-4 text-xs text-muted-foreground">
+          <span class="flex items-center gap-1"><Save class="size-3" />Save</span>
+          <span class="flex items-center gap-1"><Printer class="size-3" />Print</span>
+        </p>
+      </div>
+    </LandingTile>
+
+    <LandingTile slug="background" role={roles.background}>
+      <ul aria-label="Scheduled tasks" class="m-auto flex w-full flex-col gap-3 p-4">
+        {jobs.map((job) => (
+          <li class="flex flex-col gap-1 text-xs">
+            <span class="flex justify-between gap-3">
+              <span class="truncate">{job.name}</span>
+              <span class="text-muted-foreground">{job.when}</span>
+            </span>
+            <span aria-hidden="true" class="h-1 overflow-hidden rounded-pill bg-border">
+              <span class="progress block h-full w-full bg-primary" style={`animation-delay:${job.delay}`}></span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </LandingTile>
+
+    <LandingTile slug="device-info" role={roles["device-info"]}>
+      <dl class="m-auto flex w-full flex-col divide-y divide-border p-4 text-sm">
+        {device.map((row) => (
+          <div class="flex justify-between gap-3 py-3">
+            <dt class="text-muted-foreground">{row.term}</dt>
+            <dd class="tabular-nums">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </LandingTile>
+
+    <LandingTile slug="in-app-review" role={roles["in-app-review"]}>
+      <div class="review m-auto flex flex-col items-center gap-3 p-4 text-center">
+        <p class="text-sm font-semibold">Enjoying Notes?</p>
+        <div class="flex gap-1">
+          {stars.map((star) => (
+            <button type="button" data-go={String(star)} aria-pressed="false" class="star rounded-control p-1 text-muted-foreground hover:text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Star class="size-6" aria-hidden="true" />
+              <span class="sr-only">{star} of 5 stars</span>
+            </button>
+          ))}
+        </div>
+        <p data-view="1 2 3 4 5" hidden class="text-xs text-muted-foreground">Thanks. This one is only a demo.</p>
+      </div>
+    </LandingTile>
+
+    <LandingTile slug="wake-lock" role={roles["wake-lock"]}>
+      <div class="wake m-auto flex flex-col items-center gap-4 p-4">
+        <div aria-hidden="true" class="screen flex h-24 w-16 items-center justify-center rounded-control border-2 border-border">
+          <span class="lit font-heading text-sm font-semibold tabular-nums">9:41</span>
+        </div>
+        <Switch id="landing-wake-lock" label="Keep screen on" />
+      </div>
+    </LandingTile>
+  </div>
+</Section>
+
+<style>
+  .route {
+    animation: demo-route 6s steps(1, end) infinite backwards;
+  }
+  .progress {
+    transform-origin: left;
+    animation: demo-progress 6s linear infinite;
+  }
+  .field:has(input:valid) .bad,
+  .field:has(input:invalid) .good {
+    display: none;
+  }
+  .field input:invalid {
+    border-color: var(--destructive);
+  }
+  .field input:valid {
+    border-color: var(--success);
+  }
+  :global([data-state="1"]) .star:nth-child(-n + 1),
+  :global([data-state="2"]) .star:nth-child(-n + 2),
+  :global([data-state="3"]) .star:nth-child(-n + 3),
+  :global([data-state="4"]) .star:nth-child(-n + 4),
+  :global([data-state="5"]) .star:nth-child(-n + 5) {
+    color: var(--warning);
+  }
+  :global([data-state="1"]) .star:nth-child(-n + 1) :global(svg),
+  :global([data-state="2"]) .star:nth-child(-n + 2) :global(svg),
+  :global([data-state="3"]) .star:nth-child(-n + 3) :global(svg),
+  :global([data-state="4"]) .star:nth-child(-n + 4) :global(svg),
+  :global([data-state="5"]) .star:nth-child(-n + 5) :global(svg) {
+    fill: currentColor;
+  }
+  .lit {
+    opacity: 1;
+    animation: demo-sleep 6s ease-in-out infinite;
+  }
+  .wake:has(:global([aria-checked="true"])) .lit {
+    animation: none;
+  }
+  .wake:has(:global([aria-checked="true"])) .screen {
+    border-color: var(--primary);
+  }
+  @keyframes demo-route {
+    0% {
+      border-color: var(--primary);
+    }
+    33.4% {
+      border-color: var(--border);
+    }
+  }
+  @keyframes demo-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes demo-sleep {
+    0%,
+    45% {
+      opacity: 1;
+    }
+    60%,
+    90% {
+      opacity: 0.08;
+    }
+  }
+</style>

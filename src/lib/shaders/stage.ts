@@ -1,10 +1,14 @@
 export const stage = `
+float halfWidth() {
+  return 0.5 * size.x / size.y;
+}
+
 vec2 focus() {
-  return vec2(0.22 * size.x / size.y, -0.025);
+  return vec2(0.0, -0.025);
 }
 
 float calm(vec2 uv) {
-  return mix(0.3, 1.0, smoothstep(-0.55, 0.14, uv.x));
+  return 1.0;
 }
 
 float stroke(float d, float width) {
